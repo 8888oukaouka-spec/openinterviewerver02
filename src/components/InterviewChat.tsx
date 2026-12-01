@@ -9,7 +9,7 @@ import {
 } from '@/services/interviewApi';
 import { InterviewMessage, InterviewPhase } from '@/types';
 import ReactMarkdown from 'react-markdown';
-import { Button, Turn } from '@/components/ui';
+import { Button, Progress, Turn } from '@/components/ui';
 import NoSessionNotice from '@/components/NoSessionNotice';
 import { useParticipantLanguage } from '@/lib/i18n/useParticipantLanguage';
 import { hasLanguageSetting } from '@/lib/i18n/languages';
@@ -335,6 +335,13 @@ const InterviewChat: React.FC = () => {
     return phaseLabels[questionProgress.currentPhase];
   };
 
+  // The bar counts completed core questions. A follow-up does not mark a
+  // question addressed, so the bar holds still until the AI moves on.
+  // Background is empty; exploration, feedback and wrap-up are full.
+  const progressValue = isComplete || (questionProgress.currentPhase !== 'background' && questionProgress.currentPhase !== 'core-questions')
+    ? totalQuestions
+    : questionProgress.currentPhase === 'core-questions' ? Math.min(questionsCompleted, totalQuestions) : 0;
+
   const showVoice = voice.enabled && voice.supported;
   const sendButton = (
     <Button
@@ -354,8 +361,16 @@ const InterviewChat: React.FC = () => {
       <header className="sticky top-(--preview-banner-height,0px) z-20 flex min-h-16 items-center justify-between gap-3 border-b border-ink-300 bg-paper-0 px-4 py-2 sm:px-6">
         <div className="min-w-0">
           <h1 className="truncate font-sans text-[15px] font-semibold text-ink-900">{studyConfig.name}</h1>
-          <p className="text-[13px] text-ink-500">{getProgressDisplay()}</p>
+          <p id="interview-progress-label" className="text-[13px] text-ink-500">{getProgressDisplay()}</p>
         </div>
+        {totalQuestions > 0 && (
+          <Progress
+            value={progressValue}
+            max={totalQuestions}
+            aria-labelledby="interview-progress-label"
+            className="absolute inset-x-0 bottom-0"
+          />
+        )}
 
         {showFinishOption && !isComplete && (
           <button

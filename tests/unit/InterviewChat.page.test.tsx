@@ -147,3 +147,37 @@ describe('InterviewChat page layout (A1: the composer is the last block in the d
     expect(header!.className).toContain('top-(--preview-banner-height,0px)');
   });
 });
+
+describe('InterviewChat progress bar', () => {
+  const coreQuestions = ['Q1?', 'Q2?', 'Q3?', 'Q4?'];
+
+  it('is empty during background and labelled by the progress text', () => {
+    seedStore({ studyConfig: makeStudyConfig({ id: 'study-page', coreQuestions }) });
+    render(<InterviewChat />);
+
+    const bar = screen.getByRole('progressbar', { name: 'Getting to know you' });
+    expect(bar).toHaveAttribute('aria-valuemax', '4');
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('counts only addressed core questions, so a follow-up turn holds it on the same question', () => {
+    seedStore({
+      studyConfig: makeStudyConfig({ id: 'study-page', coreQuestions }),
+      questionProgress: { questionsAsked: [0], total: 4, currentPhase: 'core-questions', isComplete: false },
+    });
+    render(<InterviewChat />);
+
+    const bar = screen.getByRole('progressbar', { name: 'Question 2 of 4' });
+    expect(bar).toHaveAttribute('aria-valuenow', '1');
+  });
+
+  it('is full once the core questions are behind the participant', () => {
+    seedStore({
+      studyConfig: makeStudyConfig({ id: 'study-page', coreQuestions }),
+      questionProgress: { questionsAsked: [0, 2], total: 4, currentPhase: 'feedback', isComplete: false },
+    });
+    render(<InterviewChat />);
+
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
+  });
+});
