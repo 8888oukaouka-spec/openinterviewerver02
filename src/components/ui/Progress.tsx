@@ -8,7 +8,7 @@ export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'rol
   max: number
 }
 
-/** A hairline determinate progress track: action fill on an ink-200 track. */
+/** A determinate progress track: action fill on an ink-300 track. */
 export function Progress({ value, max, className, ...props }: ProgressProps) {
   const total = Math.max(1, max)
   const current = Math.min(Math.max(0, value), total)
@@ -18,7 +18,7 @@ export function Progress({ value, max, className, ...props }: ProgressProps) {
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={current}
-      className={cn('h-[3px] w-full overflow-hidden bg-ink-200', className)}
+      className={cn('h-1.5 w-full overflow-hidden bg-ink-300', className)}
       {...props}
     >
       <div

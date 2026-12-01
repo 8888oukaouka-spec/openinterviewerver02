@@ -31,7 +31,7 @@ describe('Progress', () => {
   it('uses only design-system tokens', () => {
     render(<Progress value={1} max={2} />);
     const bar = screen.getByRole('progressbar');
-    expect(bar.className).toMatch(/bg-ink-200/);
+    expect(bar.className).toMatch(/bg-ink-300/);
     expect((bar.firstElementChild as HTMLElement).className).toMatch(/bg-action/);
   });
 });
