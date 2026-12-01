@@ -1,4 +1,4 @@
-import { Button, Coordinate, Icon } from '@/components/ui';
+import { Button, Coordinate, Icon, Switch } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { choiceFieldWarnings, isChoiceField } from '@/lib/profileChoices';
 import { ProfileField } from '@/types';
@@ -211,19 +211,6 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                     ? { options: [''] }
                     : { options: undefined, allowMultiple: undefined, allowOther: undefined, allowPreferNotToSay: undefined })}
                 />
-                <div className="space-y-1">
-                  <SegmentedSwitch
-                    label={`Required or optional: ${field.label || 'profile field'}`}
-                    value={field.required ? 'required' : 'optional'}
-                    options={[['required', 'Required'], ['optional', 'Optional (can skip)']] as const}
-                    onChange={(next) => draft.updateProfileField(field.id, { required: next === 'required' })}
-                  />
-                  <p className="font-sans text-[13px] text-ink-500">
-                    {isChoiceField(field)
-                      ? field.required ? 'Participants must answer this card.' : 'The card shows a "Skip this question" link.'
-                      : field.required ? 'The interviewer keeps asking until the participant answers or declines.' : 'The interviewer may move on without it.'}
-                  </p>
-                </div>
                 {isChoiceField(field) ? (
                   <ChoiceEditor field={field} draft={draft} />
                 ) : (
@@ -236,7 +223,17 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                   />
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={field.required}
+                  onCheckedChange={(required) => draft.updateProfileField(field.id, { required })}
+                  aria-label={`Required: ${field.label || 'profile field'}`}
+                  title={isChoiceField(field)
+                    ? field.required ? 'Participants must answer this card.' : 'The card shows a "Skip this question" link.'
+                    : field.required ? 'The interviewer keeps asking until the participant answers or declines.' : 'The interviewer may move on without it.'}
+                >
+                  Required
+                </Switch>
                 <button
                   type="button"
                   onClick={() => draft.removeProfileField(field.id)}
