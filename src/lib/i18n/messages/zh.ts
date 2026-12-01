@@ -96,6 +96,17 @@ export const zh: Messages = {
     placeholder: '想写多少都可以。',
     send: '发送',
     sendShortcut: '按 ⌘/Ctrl + Enter 发送',
+    choice: {
+      intro: '开始之前，先问几个关于您的简单问题。',
+      pickOne: '请选择一项。',
+      pickMany: '请选择所有适用的选项。',
+      other: '其他',
+      otherLabel: '“其他”的回答',
+      preferNotToSay: '不愿透露',
+      continue: '继续',
+      skip: '跳过此问题',
+      answered: '您的回答',
+    },
     voice: {
       ready: '语音输入已准备好。请按麦克风按钮开始说话。',
       starting: '正在启动麦克风……',

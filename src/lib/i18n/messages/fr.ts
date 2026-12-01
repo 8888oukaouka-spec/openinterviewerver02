@@ -96,6 +96,17 @@ export const fr: Messages = {
     placeholder: 'Écrivez aussi longuement que vous le souhaitez.',
     send: 'Envoyer',
     sendShortcut: '⌘/Ctrl + Entrée pour envoyer',
+    choice: {
+      intro: 'Avant de commencer, quelques questions rapides sur vous.',
+      pickOne: 'Choisissez une réponse.',
+      pickMany: 'Choisissez toutes les réponses qui s’appliquent.',
+      other: 'Autre',
+      otherLabel: 'Votre réponse pour Autre',
+      preferNotToSay: 'Je préfère ne pas répondre',
+      continue: 'Continuer',
+      skip: 'Passer cette question',
+      answered: 'Votre réponse',
+    },
     voice: {
       ready: 'La saisie vocale est prête. Appuyez sur le micro pour parler.',
       starting: 'Démarrage du micro…',

@@ -17,6 +17,7 @@
 
 import { StudyConfig } from '@/types';
 import { buildInterviewerMannerBlock, buildLanguageBlock } from './interview';
+import { isChoiceField } from '@/lib/profileChoices';
 
 export const GREETING_QUESTION_CRAFT = 'Keep it brief and plain. Do not praise or evaluate. Ask one open question.';
 
@@ -31,8 +32,9 @@ export const GREETING_PROFILE = "Start gathering their profile naturally - don't
  * that naturally starts gathering participant background information.
  */
 export const buildGreetingPrompt = (studyConfig: StudyConfig): string => {
+  // Choice fields were already answered on cards before the greeting.
   const profileFieldLabels = studyConfig.profileSchema
-    .filter(f => f.required)
+    .filter(f => f.required && !isChoiceField(f))
     .map(f => f.label.toLowerCase())
     .slice(0, 3);
 

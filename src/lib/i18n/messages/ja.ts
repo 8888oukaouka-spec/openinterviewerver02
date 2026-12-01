@@ -96,6 +96,17 @@ export const ja: Messages = {
     placeholder: '必要なだけ、自由にお書きください。',
     send: '送信',
     sendShortcut: '⌘/Ctrl + Enter で送信',
+    choice: {
+      intro: '始める前に、あなたについていくつか簡単な質問をさせてください。',
+      pickOne: '1つ選んでください。',
+      pickMany: '当てはまるものをすべて選んでください。',
+      other: 'その他',
+      otherLabel: '「その他」の回答',
+      preferNotToSay: '回答しない',
+      continue: '次へ',
+      skip: 'この質問をスキップ',
+      answered: 'あなたの回答',
+    },
     voice: {
       ready: '音声入力の準備ができました。マイクボタンを押して話してください。',
       starting: 'マイクを起動しています…',

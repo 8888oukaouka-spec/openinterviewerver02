@@ -96,6 +96,17 @@ export const es: Messages = {
     placeholder: 'Tómate todo el espacio que necesites.',
     send: 'Enviar',
     sendShortcut: '⌘/Ctrl + Intro para enviar',
+    choice: {
+      intro: 'Antes de empezar, unas preguntas rápidas sobre ti.',
+      pickOne: 'Elige una opción.',
+      pickMany: 'Elige todas las que correspondan.',
+      other: 'Otro',
+      otherLabel: 'Tu respuesta para Otro',
+      preferNotToSay: 'Prefiero no decirlo',
+      continue: 'Continuar',
+      skip: 'Omitir esta pregunta',
+      answered: 'Tu respuesta',
+    },
     voice: {
       ready: 'La entrada de voz está lista. Pulsa el micrófono para hablar.',
       starting: 'Activando el micrófono…',

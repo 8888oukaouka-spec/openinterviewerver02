@@ -29,7 +29,10 @@ export interface ProfileField {
   label: string;              // e.g., "Current Role"
   extractionHint: string;     // e.g., "Their job title or position"
   required: boolean;
-  options?: string[];         // Optional preset options for validation
+  options?: string[];         // Preset choices; a non-empty list makes this a choice field
+  allowMultiple?: boolean;    // Choice field: participant may pick several options
+  allowOther?: boolean;       // Choice field: adds "Other" with a free-text box
+  allowPreferNotToSay?: boolean; // Choice field: adds "Prefer not to say" (recorded as refused)
 }
 
 export type ProfileFieldStatus = 'pending' | 'extracted' | 'vague' | 'refused';

@@ -84,6 +84,18 @@ export interface Messages {
     placeholder: string;
     send: string;
     sendShortcut: string;
+    /** Profile choice cards shown before the conversation. */
+    choice: {
+      intro: string;
+      pickOne: string;
+      pickMany: string;
+      other: string;
+      otherLabel: string;
+      preferNotToSay: string;
+      continue: string;
+      skip: string;
+      answered: string;
+    };
     voice: {
       start: string;
       stop: string;
@@ -221,6 +233,17 @@ export const en: Messages = {
     placeholder: 'Take as much space as you need.',
     send: 'Send',
     sendShortcut: '⌘/Ctrl + Enter to send',
+    choice: {
+      intro: 'Before we start, a few quick questions about you.',
+      pickOne: 'Choose one.',
+      pickMany: 'Choose all that apply.',
+      other: 'Other',
+      otherLabel: 'Your answer for Other',
+      preferNotToSay: 'Prefer not to say',
+      continue: 'Continue',
+      skip: 'Skip this question',
+      answered: 'Your answer',
+    },
     voice: {
       ready: 'Voice input is ready. Press the microphone to speak.',
       starting: 'Starting the microphone…',

@@ -67,7 +67,12 @@ const PROFILE_FIELD_FIELDS = new Set([
   'extractionHint',
   'required',
   'options',
+  'allowMultiple',
+  'allowOther',
+  'allowPreferNotToSay',
 ]);
+
+const PROFILE_CHOICE_FLAGS = ['allowMultiple', 'allowOther', 'allowPreferNotToSay'] as const;
 
 type ValidationResult =
   | { ok: true; config: StudyConfig }
@@ -127,6 +132,12 @@ function validateProfileSchema(value: unknown): boolean {
         MAX_PROFILE_OPTION_LENGTH
       )) return false;
       if (new Set(field.options).size !== field.options.length) return false;
+    }
+    for (const flag of PROFILE_CHOICE_FLAGS) {
+      if (field[flag] === undefined) continue;
+      if (typeof field[flag] !== 'boolean') return false;
+      // Choice settings mean nothing without choices to apply them to.
+      if (!Array.isArray(field.options) || field.options.length === 0) return false;
     }
     fieldIds.add(field.id);
   }

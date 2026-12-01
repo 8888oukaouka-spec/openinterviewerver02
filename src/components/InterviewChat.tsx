@@ -14,6 +14,8 @@ import NoSessionNotice from '@/components/NoSessionNotice';
 import { useParticipantLanguage } from '@/lib/i18n/useParticipantLanguage';
 import { hasLanguageSetting } from '@/lib/i18n/languages';
 import { speechJoiner, useVoiceInput } from '@/lib/voice/useVoiceInput';
+import { isChoiceField } from '@/lib/profileChoices';
+import { ProfileChoiceCard } from '@/components/ProfileChoiceCard';
 
 // Primitive props keep completed turns from reparsing Markdown when the
 // composer changes or another message arrives.
@@ -69,6 +71,19 @@ const InterviewChat: React.FC = () => {
     // Text is added to the answer box for the participant to check; never sent.
     onText: (text) => setInput((current) => (current.trimEnd() ? `${current.trimEnd()}${speechJoiner(shownLanguage)}${text}` : text)),
   });
+  // Choice fields are answered on cards, one at a time, before the greeting.
+  // Answers live in the profile only, never in the transcript, so the AI sees
+  // them as collected profile data rather than as conversation turns.
+  const choiceFields = (studyConfig?.profileSchema ?? []).filter(isChoiceField);
+  const choiceStatus = (fieldId: string) => participantProfile?.fields.find(f => f.fieldId === fieldId);
+  const pendingChoiceField = interviewHistory.length === 0
+    ? choiceFields.find(field => choiceStatus(field.id)?.status === 'pending')
+    : undefined;
+  const answeredChoiceFields = choiceFields.filter(field => {
+    const status = choiceStatus(field.id)?.status;
+    return status === 'extracted' || status === 'refused';
+  });
+
   const voiceListening = voice.state.kind === 'starting' || voice.state.kind === 'listening';
   const voicePreviewVisible = voiceListening || voice.state.kind === 'stopping';
   const voiceBusy = voice.state.kind === 'recording' || voicePreviewVisible || voice.state.kind === 'transcribing';
@@ -108,7 +123,7 @@ const InterviewChat: React.FC = () => {
       typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     messagesEndRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' });
-  }, [interviewHistory, isAiThinking]);
+  }, [interviewHistory, isAiThinking, participantProfile]);
 
   // Show finish option after background phase
   useEffect(() => {
@@ -141,8 +156,9 @@ const InterviewChat: React.FC = () => {
   // Initialize with greeting. The started ref must live outside this effect so a
   // re-run (history length, config identity) cannot cancel an in-flight request
   // and leave Thinking stuck.
+  const pendingChoiceFieldId = pendingChoiceField?.id;
   useEffect(() => {
-    if (!studyConfig || greetingStartedRef.current || interviewHistory.length > 0) {
+    if (!studyConfig || greetingStartedRef.current || interviewHistory.length > 0 || pendingChoiceFieldId) {
       return;
     }
 
@@ -178,7 +194,7 @@ const InterviewChat: React.FC = () => {
     };
 
     void initialize();
-  }, [studyConfig, interviewHistory.length, participantSessionHandle, viewMode, addMessage, setAiThinking, language, m.greetingFailed]);
+  }, [studyConfig, interviewHistory.length, pendingChoiceFieldId, participantSessionHandle, viewMode, addMessage, setAiThinking, language, m.greetingFailed]);
 
   const handleSend = async (textOverride?: string) => {
     const text = textOverride || input;
@@ -222,6 +238,8 @@ const InterviewChat: React.FC = () => {
       // Handle profile updates
       if (response.profileUpdates && response.profileUpdates.length > 0) {
         response.profileUpdates.forEach(update => {
+          // A card answer is the participant's exact choice; the AI never overwrites it.
+          if (studyConfig.profileSchema.some(field => field.id === update.fieldId && isChoiceField(field))) return;
           updateProfileField(update.fieldId, update.value, update.status);
         });
 
@@ -391,6 +409,26 @@ const InterviewChat: React.FC = () => {
             now is the page's scroll height. */}
         <div role="log" aria-live="polite" className="relative">
           <div className="mx-auto max-w-measure space-y-8 px-4 py-8">
+            {(pendingChoiceField || answeredChoiceFields.length > 0) && (
+              <Turn speaker="interviewer">
+                <p>{m.choice.intro}</p>
+              </Turn>
+            )}
+            {answeredChoiceFields.map((field) => {
+              const answer = choiceStatus(field.id);
+              return (
+                <div key={field.id} className="space-y-2">
+                  <Turn speaker="interviewer">
+                    <span className="sr-only">{m.srInterviewer} </span>
+                    <p>{field.label}</p>
+                  </Turn>
+                  <Turn speaker="participant">
+                    <span className="sr-only">{m.srYou} </span>
+                    <p>{answer?.status === 'extracted' && answer.value ? answer.value : field.allowPreferNotToSay ? m.choice.preferNotToSay : '—'}</p>
+                  </Turn>
+                </div>
+              );
+            })}
             {interviewHistory.map((msg) => (
               <InterviewTurn key={msg.id} role={msg.role} content={msg.content} interviewerLabel={m.srInterviewer} youLabel={m.srYou} />
             ))}
@@ -406,8 +444,22 @@ const InterviewChat: React.FC = () => {
           </div>
         </div>
 
-        {/* Input Area or Completion UI */}
-        {isComplete ? (
+        {/* Choice card, Input Area or Completion UI */}
+        {pendingChoiceField ? (
+          <div className="border-t border-ink-300 px-4 py-6 sm:px-6">
+            <div className="mx-auto max-w-measure">
+              <ProfileChoiceCard
+                key={pendingChoiceField.id}
+                field={pendingChoiceField}
+                messages={m.choice}
+                onAnswer={(value, status) => {
+                  stickToBottomRef.current = true;
+                  updateProfileField(pendingChoiceField.id, value, status);
+                }}
+              />
+            </div>
+          </div>
+        ) : isComplete ? (
           <div className="border-t border-ink-300 px-4 py-8 sm:px-6">
             <div className="mx-auto max-w-measure space-y-4">
               <h3 className="font-sans text-[18px] leading-[26px] font-semibold text-ink-900">

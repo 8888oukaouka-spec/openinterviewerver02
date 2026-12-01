@@ -35,6 +35,9 @@ export function copyStudyConfiguration(config: Partial<StudyConfig>): StudyConfi
     profileSchema: (config.profileSchema ?? []).map(field => ({
       id: field.id, label: field.label, extractionHint: field.extractionHint, required: field.required,
       ...(field.options ? { options: [...field.options] } : {}),
+      ...(field.allowMultiple !== undefined ? { allowMultiple: field.allowMultiple } : {}),
+      ...(field.allowOther !== undefined ? { allowOther: field.allowOther } : {}),
+      ...(field.allowPreferNotToSay !== undefined ? { allowPreferNotToSay: field.allowPreferNotToSay } : {}),
     })),
     aiBehavior: config.aiBehavior ?? 'standard',
     aiProvider: provider,

@@ -20,6 +20,7 @@
 
 import { StudyConfig, ParticipantProfile, QuestionProgress } from '@/types';
 import { hasLanguageSetting, LANGUAGE_ENGLISH_NAMES, LANGUAGE_NATIVE_NAMES, studyLanguages } from '@/lib/i18n/languages';
+import { isChoiceField } from '@/lib/profileChoices';
 
 // Slice Q wording lives in single constants so it can be reviewed and edited directly.
 export const QUESTION_CRAFT = `QUESTION CRAFT:
@@ -108,7 +109,10 @@ export const formatProfileFields = (
     const statusDisplay = status === 'extracted'
       ? `extracted → "${value?.value}"`
       : status;
-    return `- ${field.id} (${field.required ? 'required' : 'optional'}): "${field.extractionHint}" - STATUS: ${statusDisplay}`;
+    // Choice fields are answered on a card before the conversation; the AI
+    // must neither ask them again nor record a value for them.
+    const answeredOnCard = isChoiceField(field) ? ' - ANSWERED ON A FORM CARD: do not ask about it or record profile data for it' : '';
+    return `- ${field.id} (${field.required ? 'required' : 'optional'}): "${field.extractionHint}" - STATUS: ${statusDisplay}${answeredOnCard}`;
   }).join('\n');
 };
 

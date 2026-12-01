@@ -13,6 +13,7 @@ import {
 import { DEFAULT_PROVIDER_COMMITMENT } from '@/lib/providerCommitment';
 import { DEFAULT_MODEL_BY_PROVIDER } from '@/lib/providerRegistry';
 import { defaultConsentText } from '@/lib/consentText';
+import { normalizeProfileField } from '@/lib/profileChoices';
 import { copyStudyConfiguration } from '@/lib/researcherStudyDraft';
 import { studyLanguages, type InterviewLanguage } from '@/lib/i18n/languages';
 
@@ -305,7 +306,7 @@ export function useStudyDraft(studyConfig: StudyConfig | null): StudyDraft {
     researchQuestion,
     coreQuestions: coreQuestions.filter(q => q.trim()),
     topicAreas: topicAreas.filter(t => t.trim()),
-    profileSchema: profileSchema.filter(f => f.label.trim()),
+    profileSchema: profileSchema.filter(f => f.label.trim()).map(normalizeProfileField),
     aiBehavior,
     aiProvider,
     aiModel,

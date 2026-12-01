@@ -96,6 +96,17 @@ export const ko: Messages = {
     placeholder: '하고 싶은 만큼 자유롭게 적어 주세요.',
     send: '보내기',
     sendShortcut: '⌘/Ctrl + Enter로 보내기',
+    choice: {
+      intro: '시작하기 전에 몇 가지 간단한 질문을 드리겠습니다.',
+      pickOne: '하나를 선택해 주세요.',
+      pickMany: '해당하는 항목을 모두 선택해 주세요.',
+      other: '기타',
+      otherLabel: '기타 답변',
+      preferNotToSay: '응답하지 않음',
+      continue: '계속',
+      skip: '이 질문 건너뛰기',
+      answered: '내 답변',
+    },
     voice: {
       ready: '음성 입력이 준비되었습니다. 마이크 버튼을 누르고 말씀해 주세요.',
       starting: '마이크를 켜는 중…',
