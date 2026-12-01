@@ -6,7 +6,7 @@ import { validateStudyConfig } from '@/lib/studyConfigValidation';
 import { choiceAnswersEventText, choiceFieldWarnings, decodeChoiceAnswer, encodeChoiceAnswer, isChoiceAnswersEvent, isChoiceField, normalizeProfileField } from '@/lib/profileChoices';
 import { buildSynthesisPrompt } from '@/lib/prompts/synthesis';
 import { formatProfileFields } from '@/lib/prompts/interview';
-import { buildGreetingPrompt } from '@/lib/prompts/greeting';
+import { buildGreetingPrompt, GREETING_FOLLOWUPS } from '@/lib/prompts/greeting';
 import { ProfileChoiceCard } from '@/components/ProfileChoiceCard';
 import { en } from '@/lib/i18n/messages/en';
 import type { ProfileField } from '@/types';
@@ -364,5 +364,15 @@ describe('Required toggle in setup', () => {
     expect(screen.queryByRole('checkbox', { name: /skip/i })).not.toBeInTheDocument();
     fireEvent.click(toggle);
     expect(updateProfileField).toHaveBeenCalledWith('location', { required: false });
+  });
+});
+
+describe('greeting mentions follow-up questions', () => {
+  it('tells participants there may be follow-ups beyond the main questions, with or without cards', () => {
+    for (const profileSchema of [[location, role], [role]]) {
+      const prompt = buildGreetingPrompt(makeStudyConfig({ profileSchema }));
+      expect(prompt).toContain(GREETING_FOLLOWUPS);
+      expect(prompt.indexOf(GREETING_FOLLOWUPS)).toBeGreaterThan(prompt.indexOf('main questions to explore'));
+    }
   });
 });

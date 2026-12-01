@@ -22,7 +22,9 @@ import { isChoiceField } from '@/lib/profileChoices';
 export const GREETING_QUESTION_CRAFT = 'Keep it brief and plain. Do not praise or evaluate. Ask one open question.';
 
 export const GREETING_MANNER_PRECEDENCE = 'Where INTERVIEWER MANNER conflicts with the instructions above, follow INTERVIEWER MANNER, but still thank them and ask one opening question.';
-export const GREETING_OPENING = 'Write a brief opening of one or two sentences';
+export const GREETING_OPENING = 'Write a brief opening of two or three short sentences';
+// Participants otherwise read the question count as the whole interview.
+export const GREETING_FOLLOWUPS = 'Makes clear you may also ask some follow-up questions along the way, so the conversation can run beyond those main questions';
 export const GREETING_PROFILE = "Start gathering their profile naturally - don't make it feel like a form.";
 
 // Studies with choice fields: the participant answers them on cards shown
@@ -47,7 +49,8 @@ Number of core questions: ${studyConfig.coreQuestions.length}
 ${GREETING_OPENING} that:
 1. Thanks them warmly for participating
 2. Mentions you'll have about ${studyConfig.coreQuestions.length} main questions to explore
-3. Says you'd like to start with a few quick questions about them
+3. ${GREETING_FOLLOWUPS}
+4. Says you'd like to start with a few quick questions about them
 
 ${GREETING_CHOICE_CRAFT}
 
@@ -69,7 +72,8 @@ Profile info to gather first: ${profileFieldLabels.join(', ')}
 ${GREETING_OPENING} that:
 1. Thanks them for participating
 2. Mentions you'll have about ${studyConfig.coreQuestions.length} main questions to explore
-3. Asks an opening background question that naturally gathers their ${profileFieldLabels[0] || 'background'} and context
+3. ${GREETING_FOLLOWUPS}
+4. Asks an opening background question that naturally gathers their ${profileFieldLabels[0] || 'background'} and context
 
 ${GREETING_QUESTION_CRAFT} ${GREETING_PROFILE}
 
