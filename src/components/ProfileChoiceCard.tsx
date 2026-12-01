@@ -10,6 +10,10 @@ export interface ProfileChoiceCardProps {
   field: ProfileField;
   messages: Messages['interview']['choice'];
   disabled?: boolean;
+  /** A previous answer to start from when the participant changes it. */
+  initial?: { selected: string[]; otherText: string; preferNot: boolean };
+  /** Shown as Cancel while changing an earlier answer. */
+  onCancel?: () => void;
   onAnswer: (value: string | null, status: Extract<ProfileFieldStatus, 'extracted' | 'refused'>) => void;
 }
 
@@ -17,11 +21,11 @@ export interface ProfileChoiceCardProps {
  * One researcher-defined choice question. The answer is recorded as the
  * option text exactly as written (see encodeChoiceAnswer), never reworded.
  */
-export function ProfileChoiceCard({ field, messages, disabled = false, onAnswer }: ProfileChoiceCardProps) {
-  const [selected, setSelected] = useState<string[]>([]);
-  const [otherSelected, setOtherSelected] = useState(false);
-  const [otherText, setOtherText] = useState('');
-  const [preferNot, setPreferNot] = useState(false);
+export function ProfileChoiceCard({ field, messages, disabled = false, initial, onCancel, onAnswer }: ProfileChoiceCardProps) {
+  const [selected, setSelected] = useState<string[]>(initial?.selected ?? []);
+  const [otherSelected, setOtherSelected] = useState(Boolean(initial?.otherText));
+  const [otherText, setOtherText] = useState(initial?.otherText ?? '');
+  const [preferNot, setPreferNot] = useState(initial?.preferNot ?? false);
 
   const multiple = field.allowMultiple === true;
   const inputType = multiple ? 'checkbox' : 'radio';
@@ -128,16 +132,28 @@ export function ProfileChoiceCard({ field, messages, disabled = false, onAnswer 
         )}
       </fieldset>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-        {!field.required ? (
-          <button
-            type="button"
-            onClick={() => onAnswer(null, 'refused')}
-            disabled={disabled}
-            className="min-h-11 text-left text-[13px] text-ink-500 underline-offset-2 hover:text-ink-700 hover:underline disabled:opacity-50"
-          >
-            {messages.skip}
-          </button>
-        ) : <span />}
+        <div className="flex flex-wrap gap-x-4">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={disabled}
+              className="min-h-11 text-left text-[13px] text-ink-500 underline-offset-2 hover:text-ink-700 hover:underline disabled:opacity-50"
+            >
+              {messages.cancel}
+            </button>
+          )}
+          {!field.required && (
+            <button
+              type="button"
+              onClick={() => onAnswer(null, 'refused')}
+              disabled={disabled}
+              className="min-h-11 text-left text-[13px] text-ink-500 underline-offset-2 hover:text-ink-700 hover:underline disabled:opacity-50"
+            >
+              {messages.skip}
+            </button>
+          )}
+        </div>
         <Button type="submit" variant="primary" disabled={!canContinue} className="min-h-11 w-full sm:w-auto">
           {messages.continue}
         </Button>

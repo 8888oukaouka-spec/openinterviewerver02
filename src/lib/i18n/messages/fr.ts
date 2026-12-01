@@ -105,6 +105,8 @@ export const fr: Messages = {
       continue: 'Continuer',
       skip: 'Passer cette question',
       answered: 'Votre réponse',
+      change: 'Modifier',
+      cancel: 'Annuler',
     },
     voice: {
       ready: 'La saisie vocale est prête. Appuyez sur le micro pour parler.',

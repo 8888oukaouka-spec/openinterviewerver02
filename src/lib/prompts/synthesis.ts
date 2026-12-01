@@ -128,7 +128,7 @@ export const buildSynthesisPrompt = (
   // regardless of role, because that is the array the researcher's `t. N`
   // coordinate and evidence references address.
   const interviewText = history
-    .map((m, i) => `TURN ${i + 1} · ${m.role === 'user' ? 'PARTICIPANT' : 'INTERVIEWER'}: ${m.content}`)
+    .map((m, i) => `TURN ${i + 1} · ${m.role === 'user' ? 'PARTICIPANT' : m.role === 'system' ? 'SYSTEM EVENT' : 'INTERVIEWER'}: ${m.content}`)
     .join('\n\n');
 
   // Format profile data for synthesis

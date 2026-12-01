@@ -94,6 +94,8 @@ export interface Messages {
       continue: string;
       skip: string;
       answered: string;
+      change: string;
+      cancel: string;
     };
     voice: {
       start: string;
@@ -241,6 +243,8 @@ export const en: Messages = {
       continue: 'Continue',
       skip: 'Skip this question',
       answered: 'Your answer',
+      change: 'Change',
+      cancel: 'Cancel',
     },
     voice: {
       ready: 'Voice input is ready. Press the microphone to speak.',

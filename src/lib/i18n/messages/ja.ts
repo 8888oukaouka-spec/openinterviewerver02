@@ -105,6 +105,8 @@ export const ja: Messages = {
       continue: '次へ',
       skip: 'この質問をスキップ',
       answered: 'あなたの回答',
+      change: '変更',
+      cancel: 'キャンセル',
     },
     voice: {
       ready: '音声入力の準備ができました。マイクボタンを押して話してください。',

@@ -55,7 +55,7 @@ export function interviewTranscriptMarkdown(interview: StoredInterview): string 
 
   interview.transcript.forEach(msg => {
     const time = new Date(msg.timestamp).toISOString();
-    const role = msg.role === 'user' ? 'PARTICIPANT' : 'INTERVIEWER';
+    const role = msg.role === 'user' ? 'PARTICIPANT' : msg.role === 'system' ? 'SYSTEM EVENT' : 'INTERVIEWER';
     lines.push(`[${time}] ${role}:`);
     // Quoted so transcript text cannot imitate a speaker line or a heading.
     lines.push(quoteBlock(msg.content));

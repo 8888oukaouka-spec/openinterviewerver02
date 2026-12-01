@@ -47,6 +47,7 @@ import { ThankYouSection } from '@/components/studySetup/ThankYouSection';
 import { InterviewLanguagesSection } from '@/components/studySetup/InterviewLanguagesSection';
 import { isInterviewLanguage } from '@/lib/i18n/languages';
 import { VoiceInputSection } from '@/components/studySetup/VoiceInputSection';
+import { choiceFieldWarnings } from '@/lib/profileChoices';
 
 const sectionsForExample = ['study-details', 'profile-fields', 'core-questions', 'topic-areas', 'ai-provider', 'interview-structure', 'interviewer-manner', 'interview-languages', 'voice-input', 'link-settings', 'consent-text', 'thank-you-text'];
 
@@ -624,6 +625,13 @@ const StudySetupForm: React.FC = () => {
       }
       if (config.thankYouText !== undefined && BRACKETED_PLACEHOLDER.test(config.thankYouText)) {
         setSaveError(THANK_YOU_TEXT_PLACEHOLDER_ERROR);
+        return;
+      }
+      const choiceProblem = config.profileSchema
+        .map(field => ({ field, problem: choiceFieldWarnings(field).blocking[0] }))
+        .find(entry => entry.problem);
+      if (choiceProblem) {
+        setSaveError(`Profile field "${choiceProblem.field.label}": ${choiceProblem.problem}`);
         return;
       }
       const result = await saveStudy({

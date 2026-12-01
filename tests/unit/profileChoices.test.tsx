@@ -3,7 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { makeStudyConfig } from '../fixtures/models';
 import { useStore } from '@/store';
 import { validateStudyConfig } from '@/lib/studyConfigValidation';
-import { choiceAnswersEventText, encodeChoiceAnswer, isChoiceAnswersEvent, isChoiceField, normalizeProfileField } from '@/lib/profileChoices';
+import { choiceAnswersEventText, choiceFieldWarnings, decodeChoiceAnswer, encodeChoiceAnswer, isChoiceAnswersEvent, isChoiceField, normalizeProfileField } from '@/lib/profileChoices';
+import { buildSynthesisPrompt } from '@/lib/prompts/synthesis';
 import { formatProfileFields } from '@/lib/prompts/interview';
 import { buildGreetingPrompt } from '@/lib/prompts/greeting';
 import { ProfileChoiceCard } from '@/components/ProfileChoiceCard';
@@ -241,5 +242,111 @@ describe('InterviewChat with choice fields', () => {
     const fields = useStore.getState().participantProfile!.fields;
     expect(fields.find(f => f.fieldId === 'location')).toMatchObject({ value: 'Hokkaido', status: 'extracted' });
     expect(fields.find(f => f.fieldId === 'role')).toMatchObject({ value: 'Designer', status: 'extracted' });
+  });
+});
+
+describe('setup warnings and answer decoding', () => {
+  it('blocks ";" in multiple-answer choices, on the server too', () => {
+    const field = { ...location, options: ['Tokyo; Osaka', 'Kyoto'], allowMultiple: true };
+    expect(choiceFieldWarnings(field).blocking).toHaveLength(1);
+    expect(validateStudyConfig(makeStudyConfig({ profileSchema: [field] })).ok).toBe(false);
+    // A single-answer question may use ";" freely.
+    expect(choiceFieldWarnings({ ...field, allowMultiple: false }).blocking).toHaveLength(0);
+    expect(validateStudyConfig(makeStudyConfig({ profileSchema: [{ ...field, allowMultiple: false }] })).ok).toBe(true);
+  });
+
+  it('advises on duplicate Other / Prefer not to say and on required questions with no way out', () => {
+    expect(choiceFieldWarnings({ ...location, options: ['Tokyo', 'Other (please say)'], allowOther: true }).advice.join(' ')).toMatch(/two "Other"/);
+    expect(choiceFieldWarnings({ ...location, options: ['Tokyo', 'Prefer not to say'], allowPreferNotToSay: true }).advice.join(' ')).toMatch(/see it twice/);
+    expect(choiceFieldWarnings(location).advice.join(' ')).toMatch(/required and has no "Other"/);
+    expect(choiceFieldWarnings({ ...location, allowOther: true }).advice).toHaveLength(0);
+    expect(choiceFieldWarnings({ ...location, required: false }).advice).toHaveLength(0);
+  });
+
+  it('decodes a stored answer back into the selection', () => {
+    const multiple = { ...location, allowMultiple: true, allowOther: true, allowPreferNotToSay: true };
+    expect(decodeChoiceAnswer(multiple, 'Hokkaido; Other: Nagoya', 'extracted')).toEqual({ selected: ['Hokkaido'], otherText: 'Nagoya', preferNot: false });
+    expect(decodeChoiceAnswer(multiple, null, 'refused')).toEqual({ selected: [], otherText: '', preferNot: true });
+    expect(decodeChoiceAnswer(location, 'Tokyo', 'extracted')).toEqual({ selected: ['Tokyo'], otherText: '', preferNot: false });
+  });
+
+  it('labels system events in the analysis prompt and the transcript download', () => {
+    const history = [
+      { id: 'a', role: 'ai' as const, content: 'Welcome.', timestamp: 1 },
+      { id: 'msg-choice-answers-1', role: 'system' as const, content: 'answered cards', timestamp: 2 },
+    ];
+    const prompt = buildSynthesisPrompt(history, makeStudyConfig(), { timePerQuestion: [], editsPerQuestion: [], backtrackingEvents: [], totalDuration: 0 } as never, null);
+    expect(prompt).toContain('TURN 2 · SYSTEM EVENT: answered cards');
+  });
+});
+
+describe('changing a card answer', () => {
+  const twoCards: ProfileField[] = [location, { ...location, id: 'gender', label: 'Gender', options: ['Female', 'Male'], allowPreferNotToSay: true }];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    interviewApiMock.getInterviewGreeting.mockResolvedValue('Hello and thank you.');
+    interviewApiMock.generateInterviewResponse.mockResolvedValue({
+      message: 'Thanks. What is your current role?', profileUpdates: [], questionAddressed: null, phaseTransition: null, shouldConclude: false,
+    });
+    useStore.setState(useStore.getInitialState(), true);
+    useStore.setState({
+      studyConfig: makeStudyConfig({ id: 'study-change', profileSchema: twoCards }),
+      participantProfile: {
+        id: 'p-2', rawContext: '', timestamp: 1,
+        fields: [{ fieldId: 'location', value: null, status: 'pending' }, { fieldId: 'gender', value: null, status: 'pending' }],
+      },
+      questionProgress: { questionsAsked: [], total: 1, currentPhase: 'background', isComplete: false },
+      interviewHistory: [],
+      contextEntries: [],
+      isAiThinking: false,
+    });
+  });
+
+  it('reopens an earlier card with its answer selected while later cards are still open, and Cancel keeps it', async () => {
+    render(<InterviewChat />);
+    await screen.findByText('Hello and thank you.');
+    fireEvent.click(screen.getByLabelText('Hokkaido'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('group', { name: 'Gender' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change: Where are you based?' }));
+    expect(screen.getByLabelText('Hokkaido')).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('group', { name: 'Gender' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change: Where are you based?' }));
+    fireEvent.click(screen.getByLabelText('Osaka'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(useStore.getState().participantProfile!.fields.find(f => f.fieldId === 'location')!.value).toBe('Osaka');
+    // Back to the card that was still waiting; the AI has not been asked yet.
+    expect(screen.getByRole('group', { name: 'Gender' })).toBeInTheDocument();
+    expect(interviewApiMock.generateInterviewResponse).not.toHaveBeenCalled();
+  });
+
+  it('after the AI continued, records the change as a hidden event without asking the AI again, until the participant types', async () => {
+    render(<InterviewChat />);
+    await screen.findByText('Hello and thank you.');
+    fireEvent.click(screen.getByLabelText('Hokkaido'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByLabelText('Prefer not to say'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByText('Thanks. What is your current role?');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change: Gender' }));
+    expect(screen.getByLabelText('Prefer not to say')).toBeChecked();
+    fireEvent.click(screen.getByLabelText('Female'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    const history = useStore.getState().interviewHistory;
+    expect(history[history.length - 1]).toMatchObject({ role: 'system' });
+    expect(history[history.length - 1].content).toContain('Gender: Female; previously declined to answer');
+    expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/changed a background answer/)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Take as much space as you need.'), { target: { value: 'I am a nurse.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('button', { name: /^Change:/ })).not.toBeInTheDocument();
   });
 });

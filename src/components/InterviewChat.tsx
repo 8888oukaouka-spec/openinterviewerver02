@@ -7,7 +7,7 @@ import {
   generateInterviewResponse,
   getInterviewGreeting
 } from '@/services/interviewApi';
-import { InterviewMessage, InterviewPhase } from '@/types';
+import { InterviewMessage, InterviewPhase, ProfileField } from '@/types';
 import ReactMarkdown from 'react-markdown';
 import { Button, Progress, Turn } from '@/components/ui';
 import NoSessionNotice from '@/components/NoSessionNotice';
@@ -16,7 +16,10 @@ import { hasLanguageSetting } from '@/lib/i18n/languages';
 import { speechJoiner, useVoiceInput } from '@/lib/voice/useVoiceInput';
 import {
   CHOICE_ANSWERS_EVENT_ID_PREFIX,
+  CHOICE_CHANGE_EVENT_ID_PREFIX,
   choiceAnswersEventText,
+  choiceChangeEventText,
+  decodeChoiceAnswer,
   isChoiceAnswersEvent,
   isChoiceField,
 } from '@/lib/profileChoices';
@@ -95,8 +98,15 @@ const InterviewChat: React.FC = () => {
   const pendingChoiceField = choiceCardsOpen
     ? choiceFields.find(field => choiceStatus(field.id)?.status === 'pending')
     : undefined;
-  const choiceCardsComplete = choiceCardsOpen && !pendingChoiceField && choiceFields.every(field => isAnswered(field.id));
-  const answeredChoiceFields = choiceFields.filter(field => isAnswered(field.id));
+  // A participant may reopen an answered card ("Change") until they first type.
+  const [editingChoiceFieldId, setEditingChoiceFieldId] = useState<string | null>(null);
+  const editingChoiceField = choiceFields.find(field => field.id === editingChoiceFieldId && isAnswered(field.id));
+  const choiceCardsComplete = choiceCardsOpen
+    && !pendingChoiceField
+    && !editingChoiceField
+    && choiceFields.every(field => isAnswered(field.id));
+  const answeredChoiceFields = choiceFields.filter(field => isAnswered(field.id) && field.id !== editingChoiceField?.id);
+  const activeChoiceField = editingChoiceField ?? pendingChoiceField;
   // The AI owes a reply when the transcript ends with the choice event.
   const awaitingChoiceReply = choiceEventIndex !== -1 && choiceEventIndex === interviewHistory.length - 1;
 
@@ -408,8 +418,17 @@ const InterviewChat: React.FC = () => {
     ? totalQuestions
     : questionProgress.currentPhase === 'core-questions' ? Math.min(questionsCompleted, totalQuestions) : 0;
 
+  // Changing is offered until the participant first types, never while the
+  // interviewer is composing or still owes its reply to the cards.
+  const canChangeChoice = !isComplete
+    && !isAiThinking
+    && !awaitingChoiceReply
+    && !editingChoiceField
+    && !interviewHistory.some(msg => msg.role === 'user');
+
   const answeredChoiceTurns = answeredChoiceFields.map((field) => {
     const answer = choiceStatus(field.id);
+    const shown = answer?.status === 'extracted' && answer.value ? answer.value : field.allowPreferNotToSay ? m.choice.preferNotToSay : '—';
     return (
       <div key={`choice-${field.id}`} className="space-y-2">
         <Turn speaker="interviewer">
@@ -418,11 +437,42 @@ const InterviewChat: React.FC = () => {
         </Turn>
         <Turn speaker="participant">
           <span className="sr-only">{m.srYou} </span>
-          <p>{answer?.status === 'extracted' && answer.value ? answer.value : field.allowPreferNotToSay ? m.choice.preferNotToSay : '—'}</p>
+          <p>
+            {shown}
+            {canChangeChoice && (
+              <button
+                type="button"
+                onClick={() => setEditingChoiceFieldId(field.id)}
+                aria-label={`${m.choice.change}: ${field.label}`}
+                className="ml-3 align-middle font-sans text-[13px] text-ink-500 underline underline-offset-2 hover:text-ink-700"
+              >
+                {m.choice.change}
+              </button>
+            )}
+          </p>
         </Turn>
       </div>
     );
   });
+
+  const handleChoiceAnswer = (field: ProfileField, value: string | null, status: 'extracted' | 'refused') => {
+    stickToBottomRef.current = true;
+    const previous = choiceStatus(field.id);
+    updateProfileField(field.id, value, status);
+    setEditingChoiceFieldId(null);
+    // After the interviewer has continued, it learns of the change from a
+    // hidden event; before that, the answers event will carry the new value.
+    if (editingChoiceField && choiceEventIndex !== -1) {
+      const before = previous?.status === 'extracted' ? previous.value : null;
+      if (before === value && previous?.status === status) return;
+      addMessage({
+        id: `${CHOICE_CHANGE_EVENT_ID_PREFIX}${Date.now()}`,
+        role: 'system',
+        content: choiceChangeEventText(field, before, value),
+        timestamp: Date.now(),
+      });
+    }
+  };
 
   const showVoice = voice.enabled && voice.supported;
   const sendButton = (
@@ -496,22 +546,23 @@ const InterviewChat: React.FC = () => {
         {/* The pending choice card continues the conversation column as the
             interviewer's next message. It sits just outside the live log so
             selecting an option is not re-announced as a new message. */}
-        {pendingChoiceField && (
+        {activeChoiceField && (
           <div className="mx-auto max-w-measure px-4 pb-8">
             <ProfileChoiceCard
-              key={pendingChoiceField.id}
-              field={pendingChoiceField}
+              key={`${activeChoiceField.id}-${editingChoiceField ? 'change' : 'new'}`}
+              field={activeChoiceField}
               messages={m.choice}
-              onAnswer={(value, status) => {
-                stickToBottomRef.current = true;
-                updateProfileField(pendingChoiceField.id, value, status);
-              }}
+              {...(editingChoiceField ? {
+                initial: decodeChoiceAnswer(editingChoiceField, choiceStatus(editingChoiceField.id)?.value ?? null, choiceStatus(editingChoiceField.id)?.status),
+                onCancel: () => setEditingChoiceFieldId(null),
+              } : {})}
+              onAnswer={(value, status) => handleChoiceAnswer(activeChoiceField, value, status)}
             />
           </div>
         )}
 
         {/* Input Area or Completion UI (hidden while a choice card is open) */}
-        {pendingChoiceField ? null : isComplete ? (
+        {activeChoiceField ? null : isComplete ? (
           <div className="border-t border-ink-300 px-4 py-8 sm:px-6">
             <div className="mx-auto max-w-measure space-y-4">
               <h3 className="font-sans text-[18px] leading-[26px] font-semibold text-ink-900">

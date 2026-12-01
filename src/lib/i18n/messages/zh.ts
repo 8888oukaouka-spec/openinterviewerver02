@@ -105,6 +105,8 @@ export const zh: Messages = {
       continue: '继续',
       skip: '跳过此问题',
       answered: '您的回答',
+      change: '更改',
+      cancel: '取消',
     },
     voice: {
       ready: '语音输入已准备好。请按麦克风按钮开始说话。',

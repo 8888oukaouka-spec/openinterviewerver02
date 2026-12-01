@@ -139,6 +139,9 @@ function validateProfileSchema(value: unknown): boolean {
       // Choice settings mean nothing without choices to apply them to.
       if (!Array.isArray(field.options) || field.options.length === 0) return false;
     }
+    // Several answers are stored joined by "; " (profileChoices.ts), so a
+    // choice containing ";" could not be told apart from two choices.
+    if (field.allowMultiple === true && (field.options as string[]).some(option => option.includes(';'))) return false;
     fieldIds.add(field.id);
   }
   return true;

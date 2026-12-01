@@ -105,6 +105,8 @@ export const es: Messages = {
       continue: 'Continuar',
       skip: 'Omitir esta pregunta',
       answered: 'Tu respuesta',
+      change: 'Cambiar',
+      cancel: 'Cancelar',
     },
     voice: {
       ready: 'La entrada de voz está lista. Pulsa el micrófono para hablar.',

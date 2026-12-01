@@ -105,6 +105,8 @@ export const ko: Messages = {
       continue: '계속',
       skip: '이 질문 건너뛰기',
       answered: '내 답변',
+      change: '변경',
+      cancel: '취소',
     },
     voice: {
       ready: '음성 입력이 준비되었습니다. 마이크 버튼을 누르고 말씀해 주세요.',

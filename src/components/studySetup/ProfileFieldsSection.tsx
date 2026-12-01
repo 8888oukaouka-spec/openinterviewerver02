@@ -1,6 +1,6 @@
 import { Button, Coordinate, Icon } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { isChoiceField } from '@/lib/profileChoices';
+import { choiceFieldWarnings, isChoiceField } from '@/lib/profileChoices';
 import { ProfileField } from '@/types';
 import { Section } from './Section';
 import type { StudyDraft } from './useStudyDraft';
@@ -25,6 +25,7 @@ function choiceSummary(field: ProfileField): string {
 function ChoiceEditor({ field, draft }: { field: ProfileField; draft: StudyDraft }) {
   const options = field.options ?? [];
   const setOptions = (next: string[]) => draft.updateProfileField(field.id, { options: next });
+  const warnings = choiceFieldWarnings(field);
 
   return (
     <div className="space-y-3 border-l-2 border-ink-300 pl-3">
@@ -68,6 +69,16 @@ function ChoiceEditor({ field, draft }: { field: ProfileField; draft: StudyDraft
           </label>
         ))}
       </div>
+      {(warnings.blocking.length > 0 || warnings.advice.length > 0) && (
+        <ul className="space-y-1 font-sans text-[13px] leading-[20px]">
+          {warnings.blocking.map(message => (
+            <li key={message} role="alert" className="text-error">{message}</li>
+          ))}
+          {warnings.advice.map(message => (
+            <li key={message} className="text-ink-700">Note: {message}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
