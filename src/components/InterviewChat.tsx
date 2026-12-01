@@ -444,22 +444,25 @@ const InterviewChat: React.FC = () => {
           </div>
         </div>
 
-        {/* Choice card, Input Area or Completion UI */}
-        {pendingChoiceField ? (
-          <div className="border-t border-ink-300 px-4 py-6 sm:px-6">
-            <div className="mx-auto max-w-measure">
-              <ProfileChoiceCard
-                key={pendingChoiceField.id}
-                field={pendingChoiceField}
-                messages={m.choice}
-                onAnswer={(value, status) => {
-                  stickToBottomRef.current = true;
-                  updateProfileField(pendingChoiceField.id, value, status);
-                }}
-              />
-            </div>
+        {/* The pending choice card continues the conversation column as the
+            interviewer's next message. It sits just outside the live log so
+            selecting an option is not re-announced as a new message. */}
+        {pendingChoiceField && (
+          <div className="mx-auto max-w-measure px-4 pb-8">
+            <ProfileChoiceCard
+              key={pendingChoiceField.id}
+              field={pendingChoiceField}
+              messages={m.choice}
+              onAnswer={(value, status) => {
+                stickToBottomRef.current = true;
+                updateProfileField(pendingChoiceField.id, value, status);
+              }}
+            />
           </div>
-        ) : isComplete ? (
+        )}
+
+        {/* Input Area or Completion UI (hidden while a choice card is open) */}
+        {pendingChoiceField ? null : isComplete ? (
           <div className="border-t border-ink-300 px-4 py-8 sm:px-6">
             <div className="mx-auto max-w-measure space-y-4">
               <h3 className="font-sans text-[18px] leading-[26px] font-semibold text-ink-900">
