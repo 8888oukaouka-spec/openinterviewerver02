@@ -199,6 +199,12 @@ export interface StudyConfig {
   linkExpiration?: LinkExpirationOption;  // When links expire (default: 'never')
   // AI Reasoning
   enableReasoning?: boolean;      // undefined=auto, true=force on, false=force off
+  /**
+   * Optional researcher-set interview length shown on the consent page, in
+   * whole minutes. Absent: the page shows the estimate calculated from the
+   * study (lib/estimatedTime.ts).
+   */
+  estimatedMinutes?: { min: number; max: number };
 }
 
 // ============================================

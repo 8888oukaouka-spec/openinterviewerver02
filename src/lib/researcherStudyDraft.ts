@@ -1,6 +1,7 @@
 import type { StudyConfig } from '@/types';
 import { DEFAULT_MODEL_BY_PROVIDER } from '@/lib/providerRegistry';
 import { DEFAULT_PROVIDER_COMMITMENT } from '@/lib/providerCommitment';
+import { isValidMinutesRange } from '@/lib/estimatedTime';
 import { isInterviewLanguage, type InterviewLanguage } from '@/lib/i18n/languages';
 
 export type StudySetupIntent = 'create' | 'edit' | 'duplicate' | 'followup';
@@ -52,6 +53,7 @@ export function copyStudyConfiguration(config: Partial<StudyConfig>): StudyConfi
     interviewerInstructions: config.interviewerInstructions ?? '',
     ...draftLanguageMembers(config),
     ...(config.voiceInput === 'installation' || config.voiceInput === 'browser' || config.voiceInput === 'device' ? { voiceInput: config.voiceInput } : {}),
+    ...(isValidMinutesRange(config.estimatedMinutes) ? { estimatedMinutes: { ...config.estimatedMinutes } } : {}),
   };
 }
 

@@ -32,7 +32,7 @@ export const ko: Messages = {
     followUpsHint: '참여자님의 관점을 더 잘 이해하기 위해서입니다',
     feedback: '마지막으로 의견을 여쭙는 질문',
     feedbackHint: '이번 인터뷰 자체에 대한 생각',
-    estimatedTime: '예상 소요 시간: 10~15분',
+    estimatedTime: (min, max) => min === max ? `예상 소요 시간: 약 ${min}분` : `예상 소요 시간: 약 ${min}~${max}분`,
     dataNoticeLabel: '데이터 안내:',
     controller: '연구자는 이 연구의 데이터 관리자(데이터 컨트롤러)로서 데이터의 저장 및 보관 설정을 관리합니다. 공유하고 싶지 않은 정보는 입력하지 마세요. 보관, 열람, 삭제에 관한 자세한 내용은 연구자에게 문의해 주세요.',
     researcherContact: '연구자 연락처:',

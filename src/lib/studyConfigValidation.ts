@@ -9,6 +9,7 @@ import { isProviderCommitment } from './providerCommitment';
 import { BRACKETED_PLACEHOLDER, THANK_YOU_TEXT_PLACEHOLDER_ERROR } from './thankYouText';
 
 import { MAX_INTERVIEWER_INSTRUCTIONS_LENGTH } from './interviewerManner';
+import { isValidMinutesRange } from './estimatedTime';
 import { INTERVIEW_LANGUAGES, isInterviewLanguage } from './i18n/languages';
 
 export const STUDY_MUTATION_MAX_BYTES = 128 * 1024;
@@ -59,6 +60,7 @@ const STUDY_CONFIG_FIELDS = new Set([
   'linksEnabled',
   'linkExpiration',
   'enableReasoning',
+  'estimatedMinutes',
 ]);
 
 const PROFILE_FIELD_FIELDS = new Set([
@@ -299,6 +301,9 @@ export function validateStudyConfig(value: unknown): ValidationResult {
   if (value.enableReasoning !== undefined && typeof value.enableReasoning !== 'boolean') {
     return { ok: false, error: 'Invalid AI reasoning setting' };
   }
+  if (value.estimatedMinutes !== undefined && !isValidMinutesRange(value.estimatedMinutes)) {
+    return { ok: false, error: 'Invalid estimated time: use whole minutes, from at most to at least' };
+  }
   return { ok: true, config: value as unknown as StudyConfig };
 }
 
@@ -356,6 +361,8 @@ export function validateStudyConfigUpdate(
   for (const field of ['interviewerInstructions', 'thankYouText'] as const) {
     if (editable[field] === '') delete merged[field];
   }
+  // null clears a researcher-set estimate, returning to the calculated one.
+  if (editable.estimatedMinutes === null) delete merged.estimatedMinutes;
   // An empty map clears a translation set (JSON cannot send undefined).
   for (const field of ['consentTextTranslations', 'thankYouTextTranslations'] as const) {
     const sent = editable[field];

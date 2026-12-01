@@ -32,7 +32,7 @@ export const ja: Messages = {
     followUpsHint: 'あなたの考えをより深く理解するためです',
     feedback: '最後に、ご意見をうかがう質問',
     feedbackHint: 'このインタビューそのものについてのご感想',
-    estimatedTime: '所要時間の目安：10〜15分',
+    estimatedTime: (min, max) => min === max ? `所要時間の目安：約${min}分` : `所要時間の目安：約${min}〜${max}分`,
     dataNoticeLabel: 'データに関するお知らせ：',
     controller: 'この研究のデータ管理者は研究者であり、データの保存および保管期間の設定を管理します。共有したくない情報は記入しないでください。保管期間、データの閲覧、削除の詳細については研究者にお問い合わせください。',
     researcherContact: '研究者の連絡先：',

@@ -32,7 +32,7 @@ export const zh: Messages = {
     followUpsHint: '以便更好地理解您的观点',
     feedback: '最后一个征求您反馈的问题',
     feedbackHint: '您对这次访谈本身的看法',
-    estimatedTime: '预计用时：10–15 分钟',
+    estimatedTime: (min, max) => min === max ? `预计用时：约 ${min} 分钟` : `预计用时：约 ${min}–${max} 分钟`,
     dataNoticeLabel: '数据说明：',
     controller: '研究人员是本研究的数据控制者，负责管理数据的存储和保留设置。请不要填写您不希望分享的信息。如需了解数据保留、查阅和删除的详情，请联系研究人员。',
     researcherContact: '研究人员联系方式：',

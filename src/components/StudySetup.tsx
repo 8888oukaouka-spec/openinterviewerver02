@@ -48,6 +48,8 @@ import { InterviewLanguagesSection } from '@/components/studySetup/InterviewLang
 import { isInterviewLanguage } from '@/lib/i18n/languages';
 import { VoiceInputSection } from '@/components/studySetup/VoiceInputSection';
 import { choiceFieldWarnings } from '@/lib/profileChoices';
+import { isValidMinutesRange } from '@/lib/estimatedTime';
+import { EstimatedTimeSection } from '@/components/studySetup/EstimatedTimeSection';
 
 const sectionsForExample = ['study-details', 'profile-fields', 'core-questions', 'topic-areas', 'ai-provider', 'interview-structure', 'interviewer-manner', 'interview-languages', 'voice-input', 'link-settings', 'consent-text', 'thank-you-text'];
 
@@ -634,6 +636,10 @@ const StudySetupForm: React.FC = () => {
         setSaveError(`Profile field "${choiceProblem.field.label}": ${choiceProblem.problem}`);
         return;
       }
+      if (draft.estimatedMinutes !== undefined && !isValidMinutesRange(draft.estimatedMinutes)) {
+        setSaveError('Estimated time: use whole minutes between 1 and 600, with the first no larger than the second.');
+        return;
+      }
       const result = await saveStudy({
         config,
         updateStudyId: isUpdate ? draft.savedStudyId || undefined : undefined,
@@ -749,6 +755,7 @@ const StudySetupForm: React.FC = () => {
     { id: 'topic-areas', label: 'Topic Areas' },
     { id: 'ai-provider', label: 'AI Provider' },
     { id: 'interview-structure', label: 'Interview Structure' },
+    { id: 'estimated-time', label: 'Estimated Time' },
     { id: 'interviewer-manner', label: 'Interviewer Manner' },
     { id: 'interview-languages', label: 'Interview Languages' },
     { id: 'voice-input', label: 'Voice Input' },
@@ -947,6 +954,13 @@ const StudySetupForm: React.FC = () => {
             draft={draft}
             editing={isEditing('interview-structure')}
             onEdit={() => openSection('interview-structure')}
+          />
+          <Rule />
+
+          <EstimatedTimeSection
+            draft={draft}
+            editing={isEditing('estimated-time')}
+            onEdit={() => openSection('estimated-time')}
           />
           <Rule />
 

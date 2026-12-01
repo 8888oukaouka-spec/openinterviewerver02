@@ -32,7 +32,7 @@ export const fr: Messages = {
     followUpsHint: 'Pour mieux comprendre votre point de vue',
     feedback: 'Une dernière question pour recueillir votre avis',
     feedbackHint: 'Votre avis sur l’entretien lui-même',
-    estimatedTime: 'Durée estimée : 10 à 15 minutes',
+    estimatedTime: (min, max) => min === max ? `Durée estimée : environ ${min} minutes` : `Durée estimée : environ ${min} à ${max} minutes`,
     dataNoticeLabel: 'Informations sur les données :',
     controller: 'La personne responsable de l’étude est responsable du traitement des données et en contrôle les paramètres de stockage et de conservation. N’indiquez pas d’informations que vous ne souhaitez pas partager. Contactez-la pour connaître les modalités de conservation, d’accès et de suppression.',
     researcherContact: 'Contact de la personne responsable de l’étude :',

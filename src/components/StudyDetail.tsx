@@ -30,6 +30,7 @@ import {
   needsAnalysisRecovery,
 } from '@/lib/analysisState';
 import { useSetTrailingCrumb } from '@/components/shell/breadcrumb';
+import { MEDIAN_MIN_INTERVIEWS, medianInterviewMinutes, shownEstimatedMinutes } from '@/lib/estimatedTime';
 import { AnalysisActionKeys } from '@/components/analysis/actionKeys';
 import {
   runAnalysisBatch,
@@ -188,6 +189,9 @@ const StudyDetail: React.FC<StudyDetailProps> = ({ studyId }) => {
     [interviews, study],
   );
   const olderInterviewCount = study ? interviews.filter(interview => interview.studyRevision !== study.revision).length : 0;
+  // Real length across all retained interviews, beside what participants are told.
+  const lengthMedian = useMemo(() => medianInterviewMinutes(interviews), [interviews]);
+  const shownLength = study ? shownEstimatedMinutes(study.config) : { min: 0, max: 0 };
   const eligibleInterviewCount = selectedDataset
     ? interviews.filter(interview => interview.synthesis && selectedDataset.manifest.sources.some(source => source.interviewId === interview.id)).length
     : currentRevisionAnalyzedCount;
@@ -826,7 +830,7 @@ const StudyDetail: React.FC<StudyDetailProps> = ({ studyId }) => {
           <div
             role="group"
             aria-label="Study summary"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
           >
             <div className="border-t border-ink-300 py-4">
               <Coordinate className="block text-[28px] leading-[36px] text-ink-900">
@@ -845,6 +849,18 @@ const StudyDetail: React.FC<StudyDetailProps> = ({ studyId }) => {
                 {study.config.topicAreas.length}
               </Coordinate>
               <Label className="mt-1 block">Topic Areas</Label>
+            </div>
+            <div className="border-t border-ink-300 py-4">
+              <Coordinate className="block text-[28px] leading-[36px] text-ink-900">
+                {lengthMedian ? `${lengthMedian.minutes} min` : '—'}
+              </Coordinate>
+              <Label className="mt-1 block">Interview length</Label>
+              <p className="mt-1 font-sans text-[13px] leading-[20px] text-ink-500">
+                {lengthMedian
+                  ? `Median of ${lengthMedian.count} completed. `
+                  : `Median shown after ${MEDIAN_MIN_INTERVIEWS} completed interviews. `}
+                Participants are told {shownLength.min === shownLength.max ? `about ${shownLength.min}` : `about ${shownLength.min}–${shownLength.max}`} min.
+              </p>
             </div>
           </div>
 

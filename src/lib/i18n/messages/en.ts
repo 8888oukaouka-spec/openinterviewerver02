@@ -29,7 +29,7 @@ export interface Messages {
     followUpsHint: string;
     feedback: string;
     feedbackHint: string;
-    estimatedTime: string;
+    estimatedTime: (min: number, max: number) => string;
     dataNoticeLabel: string;
     controller: string;
     researcherContact: string;
@@ -170,7 +170,7 @@ export const en: Messages = {
     followUpsHint: 'To better understand your perspective',
     feedback: 'A final question for your feedback',
     feedbackHint: 'Your thoughts on the interview itself',
-    estimatedTime: 'Estimated time: 10-15 minutes',
+    estimatedTime: (min, max) => min === max ? `Estimated time: about ${min} minutes` : `Estimated time: about ${min}–${max} minutes`,
     dataNoticeLabel: 'Data notice:',
     controller: 'The researcher is the study\'s data controller and controls its storage and retention settings. Do not include information you do not want to share. Contact the researcher for retention, access, and deletion details.',
     researcherContact: 'Researcher contact:',

@@ -11,6 +11,7 @@ import NoSessionNotice from '@/components/NoSessionNotice';
 import { previewSetupDestination } from '@/lib/previewSetupDestination';
 import { consentTextFor, hasLanguageSetting, LANGUAGE_NATIVE_NAMES, LANGUAGE_TAGS } from '@/lib/i18n/languages';
 import { useParticipantLanguage } from '@/lib/i18n/useParticipantLanguage';
+import { shownEstimatedMinutes } from '@/lib/estimatedTime';
 
 const Consent: React.FC = () => {
   const router = useRouter();
@@ -108,6 +109,7 @@ const Consent: React.FC = () => {
   if (isReturning) return <NavigationStatus>{m.returning}</NavigationStatus>;
 
   if (!studyConfig) return <NoSessionNotice />;
+  const estimate = shownEstimatedMinutes(studyConfig);
 
   const selectedProviderId = studyConfig.aiProvider;
   const selectedProviderName = PROVIDER_OPTIONS.find(provider => provider.id === selectedProviderId)?.label;
@@ -208,7 +210,7 @@ const Consent: React.FC = () => {
             </li>
           </ol>
           <p className="border-t border-ink-300 pt-4 font-sans text-[15px] leading-[24px] text-ink-700">
-            {m.estimatedTime}
+            {m.estimatedTime(estimate.min, estimate.max)}
           </p>
         </section>
 

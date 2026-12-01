@@ -14,6 +14,7 @@ import { DEFAULT_PROVIDER_COMMITMENT } from '@/lib/providerCommitment';
 import { DEFAULT_MODEL_BY_PROVIDER } from '@/lib/providerRegistry';
 import { defaultConsentText } from '@/lib/consentText';
 import { normalizeProfileField } from '@/lib/profileChoices';
+import type { MinutesRange } from '@/lib/estimatedTime';
 import { copyStudyConfiguration } from '@/lib/researcherStudyDraft';
 import { studyLanguages, type InterviewLanguage } from '@/lib/i18n/languages';
 
@@ -30,6 +31,8 @@ export interface StudyDraft {
   consentTranslations: Partial<Record<InterviewLanguage, string>>;
   thankYouTranslations: Partial<Record<InterviewLanguage, string>>;
   voiceInput: VoiceInputMode;
+  /** Researcher-set consent-page estimate; undefined shows the calculated one. */
+  estimatedMinutes: MinutesRange | undefined;
 
   savedStudyId: string | null;
   parentStudyInfo: { id: string; name: string } | null;
@@ -53,6 +56,7 @@ export interface StudyDraft {
   setConsentTranslation(language: InterviewLanguage, value: string): void;
   setThankYouTranslation(language: InterviewLanguage, value: string): void;
   setVoiceInput(value: VoiceInputMode): void;
+  setEstimatedMinutes(value: MinutesRange | undefined): void;
   addQuestion(): void; removeQuestion(index: number): void;
   updateQuestion(index: number, value: string): void;
   addTopic(): void; removeTopic(index: number): void;
@@ -120,6 +124,8 @@ export function useStudyDraft(studyConfig: StudyConfig | null): StudyDraft {
   );
   const [voiceInput, setVoiceInputState] = useState<VoiceInputMode>(studyConfig?.voiceInput ?? 'off');
   const setVoiceInput = (value: VoiceInputMode) => { setVoiceInputState(value); setIsDirty(true); };
+  const [estimatedMinutes, setEstimatedMinutesState] = useState<MinutesRange | undefined>(studyConfig?.estimatedMinutes);
+  const setEstimatedMinutes = (value: MinutesRange | undefined) => { setEstimatedMinutesState(value); setIsDirty(true); };
 
   const [savedStudyId, setSavedStudyId] = useState<string | null>(studyConfig?.id ?? null);
   const [parentStudyInfo, setParentStudyInfo] = useState<{ id: string; name: string } | null>(null);
@@ -274,6 +280,7 @@ export function useStudyDraft(studyConfig: StudyConfig | null): StudyDraft {
     setConsentTranslations({ ...(config.consentTextTranslations ?? {}) });
     setThankYouTranslations({ ...(config.thankYouTextTranslations ?? {}) });
     setVoiceInputState(config.voiceInput ?? 'off');
+    setEstimatedMinutesState(config.estimatedMinutes);
   };
 
   const additionalLanguages = interviewLanguages.slice(1);
@@ -318,6 +325,11 @@ export function useStudyDraft(studyConfig: StudyConfig | null): StudyDraft {
     ...languageMembers(mode),
     // 'off' is the legacy behaviour: saved without the field, except to turn it off.
     ...(voiceInput !== 'off' || (mode === 'update' && baseConfig?.voiceInput !== undefined) ? { voiceInput } : {}),
+    ...(estimatedMinutes ? { estimatedMinutes } : {}),
+    // An update merges into the saved study: null clears a saved override.
+    ...(!estimatedMinutes && mode === 'update' && baseConfig?.estimatedMinutes
+      ? { estimatedMinutes: null as unknown as undefined }
+      : {}),
     createdAt: mode === 'update' ? baseConfig?.createdAt || Date.now() : Date.now(),
     ...(researcherContact.trim() ? { researcherContact: researcherContact.trim() } : {}),
     // Deliberately not defaulted here, unlike consentText one line up: the
@@ -360,7 +372,7 @@ export function useStudyDraft(studyConfig: StudyConfig | null): StudyDraft {
     enableReasoning, linkExpiration,
     consentText, researcherContact, thankYouText,
     interviewerInstructions,
-    interviewLanguages, consentTranslations, thankYouTranslations, voiceInput,
+    interviewLanguages, consentTranslations, thankYouTranslations, voiceInput, estimatedMinutes,
 
     savedStudyId, parentStudyInfo, isDirty,
 
@@ -368,7 +380,7 @@ export function useStudyDraft(studyConfig: StudyConfig | null): StudyDraft {
     selectProvider, setAiModel, setAiProviderCommitment, setAiBehavior, setEnableReasoning, setLinkExpiration, setConsentText,
     setThankYouText,
     setInterviewerInstructions,
-    toggleInterviewLanguage, makeDefaultLanguage, setConsentTranslation, setThankYouTranslation, setVoiceInput,
+    toggleInterviewLanguage, makeDefaultLanguage, setConsentTranslation, setThankYouTranslation, setVoiceInput, setEstimatedMinutes,
     addQuestion, removeQuestion, updateQuestion,
     addTopic, removeTopic, updateTopic,
     addProfileField, removeProfileField, updateProfileField, toggleFieldRequired,
