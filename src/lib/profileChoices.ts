@@ -65,7 +65,7 @@ export function choiceFieldWarnings(field: ProfileField): { blocking: string[]; 
     advice.push('A choice is "Prefer not to say" and "Add Prefer not to say" is ticked: participants will see it twice.');
   }
   if (field.required && !field.allowOther && !field.allowPreferNotToSay) {
-    advice.push('This question is required and has no "Other" or "Prefer not to say": participants whose answer is not listed must pick one that does not fit.');
+    advice.push('This question cannot be skipped and has no "Other" or "Prefer not to say": participants whose answer is not listed must pick one that does not fit.');
   }
   return { blocking, advice };
 }

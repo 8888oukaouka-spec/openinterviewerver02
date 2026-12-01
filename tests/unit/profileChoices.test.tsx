@@ -258,7 +258,7 @@ describe('setup warnings and answer decoding', () => {
   it('advises on duplicate Other / Prefer not to say and on required questions with no way out', () => {
     expect(choiceFieldWarnings({ ...location, options: ['Tokyo', 'Other (please say)'], allowOther: true }).advice.join(' ')).toMatch(/two "Other"/);
     expect(choiceFieldWarnings({ ...location, options: ['Tokyo', 'Prefer not to say'], allowPreferNotToSay: true }).advice.join(' ')).toMatch(/see it twice/);
-    expect(choiceFieldWarnings(location).advice.join(' ')).toMatch(/required and has no "Other"/);
+    expect(choiceFieldWarnings(location).advice.join(' ')).toMatch(/cannot be skipped and has no "Other"/);
     expect(choiceFieldWarnings({ ...location, allowOther: true }).advice).toHaveLength(0);
     expect(choiceFieldWarnings({ ...location, required: false }).advice).toHaveLength(0);
   });
@@ -348,5 +348,18 @@ describe('changing a card answer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('button', { name: /^Change:/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('skip setting in setup', () => {
+  it('a "can skip" tick box mirrors the REQ/OPT setting of a choice field', async () => {
+    const { ProfileFieldsSection } = await import('@/components/studySetup/ProfileFieldsSection');
+    const updateProfileField = vi.fn();
+    const draft = { profileSchema: [location], updateProfileField, addProfileField: vi.fn(), removeProfileField: vi.fn(), toggleFieldRequired: vi.fn() };
+    render(<ProfileFieldsSection draft={draft as never} editing onEdit={vi.fn()} />);
+    const skip = screen.getByLabelText('Participants can skip this question (shows a Skip link)');
+    expect(skip).not.toBeChecked();
+    fireEvent.click(skip);
+    expect(updateProfileField).toHaveBeenCalledWith('location', { required: false });
   });
 });

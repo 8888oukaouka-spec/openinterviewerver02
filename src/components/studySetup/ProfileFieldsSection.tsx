@@ -68,6 +68,15 @@ function ChoiceEditor({ field, draft }: { field: ProfileField; draft: StudyDraft
             {label}
           </label>
         ))}
+        {/* Same setting as the REQ/OPT badge, worded as the participant sees it. */}
+        <label className="flex min-h-11 items-center gap-2 font-sans text-[13px] text-ink-900">
+          <input
+            type="checkbox"
+            checked={!field.required}
+            onChange={(e) => draft.updateProfileField(field.id, { required: !e.target.checked })}
+          />
+          Participants can skip this question (shows a Skip link)
+        </label>
       </div>
       {(warnings.blocking.length > 0 || warnings.advice.length > 0) && (
         <ul className="space-y-1 font-sans text-[13px] leading-[20px]">
@@ -127,6 +136,7 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                   <div className="font-sans text-[13px] text-ink-500">
                     {field.allowMultiple ? 'Choices, multiple answers: ' : 'Choices: '}
                     {choiceSummary(field)}
+                    {field.required ? '' : ' · can be skipped'}
                   </div>
                 ) : field.extractionHint ? (
                   <div className="font-sans text-[13px] text-ink-500">{field.extractionHint}</div>
