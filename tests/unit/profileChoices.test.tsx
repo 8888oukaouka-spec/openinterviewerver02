@@ -351,15 +351,18 @@ describe('changing a card answer', () => {
   });
 });
 
-describe('skip setting in setup', () => {
-  it('a "can skip" tick box mirrors the REQ/OPT setting of a choice field', async () => {
+describe('required / optional switch in setup', () => {
+  it('one clearly labelled switch sets whether a question can be skipped', async () => {
     const { ProfileFieldsSection } = await import('@/components/studySetup/ProfileFieldsSection');
     const updateProfileField = vi.fn();
     const draft = { profileSchema: [location], updateProfileField, addProfileField: vi.fn(), removeProfileField: vi.fn(), toggleFieldRequired: vi.fn() };
     render(<ProfileFieldsSection draft={draft as never} editing onEdit={vi.fn()} />);
-    const skip = screen.getByLabelText('Participants can skip this question (shows a Skip link)');
-    expect(skip).not.toBeChecked();
-    fireEvent.click(skip);
+    const group = screen.getByRole('radiogroup', { name: 'Required or optional: Where are you based?' });
+    expect(screen.getByRole('radio', { name: 'Required' })).toHaveAttribute('aria-checked', 'true');
+    expect(group).toContainElement(screen.getByRole('radio', { name: 'Optional (can skip)' }));
+    expect(screen.getByText('Participants must answer this card.')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /skip/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Optional (can skip)' }));
     expect(updateProfileField).toHaveBeenCalledWith('location', { required: false });
   });
 });

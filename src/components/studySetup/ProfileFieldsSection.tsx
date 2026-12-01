@@ -14,6 +14,36 @@ const CHOICE_SETTINGS: { key: 'allowMultiple' | 'allowOther' | 'allowPreferNotTo
   { key: 'allowPreferNotToSay', label: 'Add "Prefer not to say"' },
 ];
 
+function SegmentedSwitch<T extends string>({ label, value, options, onChange }: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map(([key, text]) => {
+        const selected = key === value;
+        return (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => { if (!selected) onChange(key); }}
+            className={cn(
+              'min-h-11 rounded-sm border px-3 py-1 font-sans text-[13px]',
+              selected ? 'border-ink-900 text-ink-900' : 'border-ink-300 text-ink-500 hover:text-ink-900'
+            )}
+          >
+            {text}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function choiceSummary(field: ProfileField): string {
   const extras = [
     field.allowOther ? 'Other' : null,
@@ -68,15 +98,6 @@ function ChoiceEditor({ field, draft }: { field: ProfileField; draft: StudyDraft
             {label}
           </label>
         ))}
-        {/* Same setting as the REQ/OPT badge, worded as the participant sees it. */}
-        <label className="flex min-h-11 items-center gap-2 font-sans text-[13px] text-ink-900">
-          <input
-            type="checkbox"
-            checked={!field.required}
-            onChange={(e) => draft.updateProfileField(field.id, { required: !e.target.checked })}
-          />
-          Participants can skip this question (shows a Skip link)
-        </label>
       </div>
       {(warnings.blocking.length > 0 || warnings.advice.length > 0) && (
         <ul className="space-y-1 font-sans text-[13px] leading-[20px]">
@@ -136,7 +157,6 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                   <div className="font-sans text-[13px] text-ink-500">
                     {field.allowMultiple ? 'Choices, multiple answers: ' : 'Choices: '}
                     {choiceSummary(field)}
-                    {field.required ? '' : ' · can be skipped'}
                   </div>
                 ) : field.extractionHint ? (
                   <div className="font-sans text-[13px] text-ink-500">{field.extractionHint}</div>
@@ -147,7 +167,7 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                     field.required ? 'border-ink-500 text-ink-900' : 'text-ink-500'
                   )}
                 >
-                  {field.required ? 'REQ' : 'OPT'}
+                  {field.required ? 'Required' : 'Optional (can skip)'}
                 </Coordinate>
               </div>
             ))}
@@ -183,33 +203,26 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                   placeholder={isChoiceField(field) ? 'Question shown to participants (e.g., Where are you based?)' : 'Field label (e.g., Current Role)'}
                   className="w-full bg-paper-2 border border-ink-300 rounded-sm px-3 py-2 text-ink-900 font-sans text-[13px]"
                 />
-                <div role="radiogroup" aria-label={`Answer type for ${field.label || 'profile field'}`} className="flex flex-wrap gap-2">
-                  {([
-                    ['text', 'Free text (AI asks)'],
-                    ['choice', 'Choices (participant picks)'],
-                  ] as const).map(([kind, label]) => {
-                    const selected = (kind === 'choice') === isChoiceField(field);
-                    return (
-                      <button
-                        key={kind}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => {
-                          if (selected) return;
-                          draft.updateProfileField(field.id, kind === 'choice'
-                            ? { options: [''] }
-                            : { options: undefined, allowMultiple: undefined, allowOther: undefined, allowPreferNotToSay: undefined });
-                        }}
-                        className={cn(
-                          'min-h-11 rounded-sm border px-3 py-1 font-sans text-[13px]',
-                          selected ? 'border-ink-900 text-ink-900' : 'border-ink-300 text-ink-500 hover:text-ink-900'
-                        )}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
+                <SegmentedSwitch
+                  label={`Answer type for ${field.label || 'profile field'}`}
+                  value={isChoiceField(field) ? 'choice' : 'text'}
+                  options={[['text', 'Free text (AI asks)'], ['choice', 'Choices (participant picks)']] as const}
+                  onChange={(kind) => draft.updateProfileField(field.id, kind === 'choice'
+                    ? { options: [''] }
+                    : { options: undefined, allowMultiple: undefined, allowOther: undefined, allowPreferNotToSay: undefined })}
+                />
+                <div className="space-y-1">
+                  <SegmentedSwitch
+                    label={`Required or optional: ${field.label || 'profile field'}`}
+                    value={field.required ? 'required' : 'optional'}
+                    options={[['required', 'Required'], ['optional', 'Optional (can skip)']] as const}
+                    onChange={(next) => draft.updateProfileField(field.id, { required: next === 'required' })}
+                  />
+                  <p className="font-sans text-[13px] text-ink-500">
+                    {isChoiceField(field)
+                      ? field.required ? 'Participants must answer this card.' : 'The card shows a "Skip this question" link.'
+                      : field.required ? 'The interviewer keeps asking until the participant answers or declines.' : 'The interviewer may move on without it.'}
+                  </p>
                 </div>
                 {isChoiceField(field) ? (
                   <ChoiceEditor field={field} draft={draft} />
@@ -224,19 +237,6 @@ export function ProfileFieldsSection({ draft, editing, onEdit }: ProfileFieldsSe
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => draft.toggleFieldRequired(field.id)}
-                  title={field.required ? 'Required field' : 'Optional field'}
-                >
-                  <Coordinate
-                    className={cn(
-                      'rounded-sm border border-ink-300 px-2 py-1',
-                      field.required ? 'border-ink-500 text-ink-900' : 'text-ink-500'
-                    )}
-                  >
-                    {field.required ? 'REQ' : 'OPT'}
-                  </Coordinate>
-                </button>
                 <button
                   type="button"
                   onClick={() => draft.removeProfileField(field.id)}
