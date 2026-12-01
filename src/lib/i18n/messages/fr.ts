@@ -97,7 +97,6 @@ export const fr: Messages = {
     send: 'Envoyer',
     sendShortcut: '⌘/Ctrl + Entrée pour envoyer',
     choice: {
-      intro: 'Avant de commencer, quelques questions rapides sur vous.',
       pickOne: 'Choisissez une réponse.',
       pickMany: 'Choisissez toutes les réponses qui s’appliquent.',
       other: 'Autre',

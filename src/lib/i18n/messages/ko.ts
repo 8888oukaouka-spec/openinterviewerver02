@@ -97,7 +97,6 @@ export const ko: Messages = {
     send: '보내기',
     sendShortcut: '⌘/Ctrl + Enter로 보내기',
     choice: {
-      intro: '시작하기 전에 몇 가지 간단한 질문을 드리겠습니다.',
       pickOne: '하나를 선택해 주세요.',
       pickMany: '해당하는 항목을 모두 선택해 주세요.',
       other: '기타',

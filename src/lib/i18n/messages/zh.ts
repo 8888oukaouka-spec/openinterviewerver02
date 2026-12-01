@@ -97,7 +97,6 @@ export const zh: Messages = {
     send: '发送',
     sendShortcut: '按 ⌘/Ctrl + Enter 发送',
     choice: {
-      intro: '开始之前，先问几个关于您的简单问题。',
       pickOne: '请选择一项。',
       pickMany: '请选择所有适用的选项。',
       other: '其他',

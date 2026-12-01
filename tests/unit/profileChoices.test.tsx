@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { makeStudyConfig } from '../fixtures/models';
 import { useStore } from '@/store';
 import { validateStudyConfig } from '@/lib/studyConfigValidation';
-import { encodeChoiceAnswer, isChoiceField, normalizeProfileField } from '@/lib/profileChoices';
+import { choiceAnswersEventText, encodeChoiceAnswer, isChoiceAnswersEvent, isChoiceField, normalizeProfileField } from '@/lib/profileChoices';
 import { formatProfileFields } from '@/lib/prompts/interview';
 import { buildGreetingPrompt } from '@/lib/prompts/greeting';
 import { ProfileChoiceCard } from '@/components/ProfileChoiceCard';
@@ -71,10 +71,29 @@ describe('prompts', () => {
     expect(text).not.toMatch(/- role .*ANSWERED ON A FORM CARD/);
   });
 
-  it('does not ask the greeting to gather a choice field', () => {
+  it('makes the greeting lead into the cards without asking a question', () => {
     const prompt = buildGreetingPrompt(makeStudyConfig({ profileSchema: [location, role] }));
+    expect(prompt).toContain('start with a few quick questions about them');
+    expect(prompt).toContain('Do not ask any question yourself');
+    expect(prompt).not.toContain('Profile info to gather first');
+  });
+
+  it('keeps the original greeting for a study without choice fields', () => {
+    const prompt = buildGreetingPrompt(makeStudyConfig({ profileSchema: [role] }));
     expect(prompt).toContain('Profile info to gather first: current role');
-    expect(prompt).not.toContain('where are you based');
+    expect(prompt).toContain('Ask one open question.');
+  });
+
+  it('records card answers in the system event text', () => {
+    const text = choiceAnswersEventText([location, role, { ...location, id: 'gender', label: 'Gender', allowPreferNotToSay: true }], {
+      id: 'p', rawContext: '', timestamp: 1,
+      fields: [
+        { fieldId: 'location', value: 'Hokkaido', status: 'extracted' },
+        { fieldId: 'gender', value: null, status: 'refused' },
+      ],
+    });
+    expect(text).toContain('Where are you based?: Hokkaido; Gender: declined to answer');
+    expect(text).not.toContain('Current Role');
   });
 });
 
@@ -120,7 +139,7 @@ describe('ProfileChoiceCard', () => {
 describe('InterviewChat with choice fields', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    interviewApiMock.getInterviewGreeting.mockResolvedValue('Welcome. What is your current role?');
+    interviewApiMock.getInterviewGreeting.mockResolvedValue('Thank you for joining. Let us start with a few quick questions about you.');
     useStore.setState(useStore.getInitialState(), true);
     useStore.setState({
       studyConfig: makeStudyConfig({ id: 'study-choice', profileSchema: [location, role] }),
@@ -144,23 +163,54 @@ describe('InterviewChat with choice fields', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows the card before the greeting, saves the exact choice, then starts the AI greeting', async () => {
+  const aiTurn = (message: string, profileUpdates: { fieldId: string; value: string; status: 'extracted' }[] = []) => ({
+    message,
+    profileUpdates,
+    questionAddressed: null,
+    phaseTransition: null,
+    shouldConclude: false,
+  });
+
+  it('greets first, then shows the card in the conversation, then the AI continues on its own', async () => {
+    interviewApiMock.generateInterviewResponse.mockResolvedValue(aiTurn('Thanks. What is your current role?'));
     render(<InterviewChat />);
 
-    expect(screen.getByText('Before we start, a few quick questions about you.')).toBeInTheDocument();
+    expect(await screen.findByText('Thank you for joining. Let us start with a few quick questions about you.')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Where are you based?' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Take as much space as you need.')).not.toBeInTheDocument();
-    expect(interviewApiMock.getInterviewGreeting).not.toHaveBeenCalled();
+    expect(interviewApiMock.generateInterviewResponse).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByLabelText('Hokkaido'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    await waitFor(() => expect(interviewApiMock.getInterviewGreeting).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Thanks. What is your current role?')).toBeInTheDocument();
+    expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(1);
+    const [sentHistory] = interviewApiMock.generateInterviewResponse.mock.calls[0];
+    expect(sentHistory.map((message: { role: string }) => message.role)).toEqual(['ai', 'system']);
+    expect(sentHistory[1].content).toContain('Where are you based?: Hokkaido');
+
+    // The exact choice is in the profile; the event stays hidden; the answer stays visible.
     expect(useStore.getState().participantProfile?.fields.find(f => f.fieldId === 'location'))
       .toMatchObject({ value: 'Hokkaido', status: 'extracted' });
-    expect(await screen.findByText('Welcome. What is your current role?')).toBeInTheDocument();
-    // The card answer stays visible but never enters the transcript.
+    expect(screen.queryByText(/answered the background questions/)).not.toBeInTheDocument();
     expect(screen.getByText('Hokkaido')).toBeInTheDocument();
-    expect(useStore.getState().interviewHistory.map(message => message.content)).toEqual(['Welcome. What is your current role?']);
+    expect(screen.getByPlaceholderText('Take as much space as you need.')).toBeInTheDocument();
+  });
+
+  it('offers Try again when the AI cannot continue after the cards, and resends without a second event', async () => {
+    interviewApiMock.generateInterviewResponse
+      .mockRejectedValueOnce(new Error('provider down'))
+      .mockResolvedValueOnce(aiTurn('Thanks. What is your current role?'));
+    render(<InterviewChat />);
+    await screen.findByText('Thank you for joining. Let us start with a few quick questions about you.');
+
+    fireEvent.click(screen.getByLabelText('Tokyo'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Thanks. What is your current role?')).toBeInTheDocument();
+    expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(2);
+    expect(useStore.getState().interviewHistory.filter(isChoiceAnswersEvent)).toHaveLength(1);
   });
 
   it('never lets an AI profile update overwrite a card answer', async () => {
@@ -172,18 +222,16 @@ describe('InterviewChat with choice fields', () => {
           { fieldId: 'role', value: null, status: 'pending' },
         ],
       },
-      interviewHistory: [{ id: 'm-1', role: 'ai', content: 'Welcome. What is your current role?', timestamp: 1 }],
-    }));
-    interviewApiMock.generateInterviewResponse.mockResolvedValue({
-      message: 'Thank you. Where do you work?',
-      profileUpdates: [
-        { fieldId: 'location', value: 'Sapporo', status: 'extracted' },
-        { fieldId: 'role', value: 'Designer', status: 'extracted' },
+      interviewHistory: [
+        { id: 'm-1', role: 'ai', content: 'Welcome.', timestamp: 1 },
+        { id: 'msg-choice-answers-1', role: 'system', content: 'answered', timestamp: 2 },
+        { id: 'm-2', role: 'ai', content: 'What is your current role?', timestamp: 3 },
       ],
-      questionAddressed: null,
-      phaseTransition: null,
-      shouldConclude: false,
-    });
+    }));
+    interviewApiMock.generateInterviewResponse.mockResolvedValue(aiTurn('Thank you. Where do you work?', [
+      { fieldId: 'location', value: 'Sapporo', status: 'extracted' },
+      { fieldId: 'role', value: 'Designer', status: 'extracted' },
+    ]));
     render(<InterviewChat />);
 
     fireEvent.change(screen.getByPlaceholderText('Take as much space as you need.'), { target: { value: 'I am a designer in Sapporo.' } });

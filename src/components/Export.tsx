@@ -110,6 +110,8 @@ const Export: React.FC = () => {
     lines.push(``);
 
     interviewHistory.forEach(msg => {
+      // System events are interviewer cues, not part of the conversation.
+      if (msg.role === 'system') return;
       const time = new Date(msg.timestamp).toLocaleTimeString();
       const role = msg.role === 'user' ? 'PARTICIPANT' : 'INTERVIEWER';
       lines.push(`[${time}] ${role}:`);

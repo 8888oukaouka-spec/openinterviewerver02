@@ -2,7 +2,28 @@
 // a card instead of typing. The recorded value is always the option text
 // exactly as the researcher wrote it, so answers group reliably.
 
-import type { ProfileField } from '@/types';
+import type { InterviewMessage, ParticipantProfile, ProfileField } from '@/types';
+
+/**
+ * Id prefix of the one system event recorded when the participant finishes
+ * the choice cards. The participant never sees it; the interviewer reads it
+ * as the cue to continue, and exports omit system messages.
+ */
+export const CHOICE_ANSWERS_EVENT_ID_PREFIX = 'msg-choice-answers-';
+
+export function isChoiceAnswersEvent(message: Pick<InterviewMessage, 'id' | 'role'>): boolean {
+  return message.role === 'system' && message.id.startsWith(CHOICE_ANSWERS_EVENT_ID_PREFIX);
+}
+
+/** The system event text: each choice question with the recorded answer. */
+export function choiceAnswersEventText(schema: readonly ProfileField[], profile: ParticipantProfile): string {
+  const answers = schema.filter(isChoiceField).map(field => {
+    const answer = profile.fields.find(f => f.fieldId === field.id);
+    const shown = answer?.status === 'extracted' && answer.value ? answer.value : 'declined to answer';
+    return `${field.label}: ${shown}`;
+  });
+  return `The participant answered the background questions on form cards (${answers.join('; ')}). Continue the interview with your next question; do not ask these again.`;
+}
 
 /** Recorded prefix for a free-text "Other" answer, whatever the interview language. */
 export const OTHER_ANSWER_PREFIX = 'Other';

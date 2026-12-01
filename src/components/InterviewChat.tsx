@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/store';
 import {
@@ -14,7 +14,12 @@ import NoSessionNotice from '@/components/NoSessionNotice';
 import { useParticipantLanguage } from '@/lib/i18n/useParticipantLanguage';
 import { hasLanguageSetting } from '@/lib/i18n/languages';
 import { speechJoiner, useVoiceInput } from '@/lib/voice/useVoiceInput';
-import { isChoiceField } from '@/lib/profileChoices';
+import {
+  CHOICE_ANSWERS_EVENT_ID_PREFIX,
+  choiceAnswersEventText,
+  isChoiceAnswersEvent,
+  isChoiceField,
+} from '@/lib/profileChoices';
 import { ProfileChoiceCard } from '@/components/ProfileChoiceCard';
 
 // Primitive props keep completed turns from reparsing Markdown when the
@@ -71,18 +76,29 @@ const InterviewChat: React.FC = () => {
     // Text is added to the answer box for the participant to check; never sent.
     onText: (text) => setInput((current) => (current.trimEnd() ? `${current.trimEnd()}${speechJoiner(shownLanguage)}${text}` : text)),
   });
-  // Choice fields are answered on cards, one at a time, before the greeting.
-  // Answers live in the profile only, never in the transcript, so the AI sees
-  // them as collected profile data rather than as conversation turns.
+  // Choice fields are answered on cards, one at a time, right after the
+  // greeting. Answers are recorded in the profile; then one hidden system
+  // event in the transcript tells the AI they are done, so it continues the
+  // conversation without the participant having to type.
   const choiceFields = (studyConfig?.profileSchema ?? []).filter(isChoiceField);
   const choiceStatus = (fieldId: string) => participantProfile?.fields.find(f => f.fieldId === fieldId);
-  const pendingChoiceField = interviewHistory.length === 0
+  const isAnswered = (fieldId: string) => {
+    const status = choiceStatus(fieldId)?.status;
+    return status === 'extracted' || status === 'refused';
+  };
+  const choiceEventIndex = interviewHistory.findIndex(isChoiceAnswersEvent);
+  const choiceCardsOpen = choiceFields.length > 0
+    && participantProfile !== null
+    && interviewHistory.length > 0
+    && choiceEventIndex === -1
+    && !interviewHistory.some(msg => msg.role === 'user');
+  const pendingChoiceField = choiceCardsOpen
     ? choiceFields.find(field => choiceStatus(field.id)?.status === 'pending')
     : undefined;
-  const answeredChoiceFields = choiceFields.filter(field => {
-    const status = choiceStatus(field.id)?.status;
-    return status === 'extracted' || status === 'refused';
-  });
+  const choiceCardsComplete = choiceCardsOpen && !pendingChoiceField && choiceFields.every(field => isAnswered(field.id));
+  const answeredChoiceFields = choiceFields.filter(field => isAnswered(field.id));
+  // The AI owes a reply when the transcript ends with the choice event.
+  const awaitingChoiceReply = choiceEventIndex !== -1 && choiceEventIndex === interviewHistory.length - 1;
 
   const voiceListening = voice.state.kind === 'starting' || voice.state.kind === 'listening';
   const voicePreviewVisible = voiceListening || voice.state.kind === 'stopping';
@@ -156,9 +172,8 @@ const InterviewChat: React.FC = () => {
   // Initialize with greeting. The started ref must live outside this effect so a
   // re-run (history length, config identity) cannot cancel an in-flight request
   // and leave Thinking stuck.
-  const pendingChoiceFieldId = pendingChoiceField?.id;
   useEffect(() => {
-    if (!studyConfig || greetingStartedRef.current || interviewHistory.length > 0 || pendingChoiceFieldId) {
+    if (!studyConfig || greetingStartedRef.current || interviewHistory.length > 0) {
       return;
     }
 
@@ -194,33 +209,27 @@ const InterviewChat: React.FC = () => {
     };
 
     void initialize();
-  }, [studyConfig, interviewHistory.length, pendingChoiceFieldId, participantSessionHandle, viewMode, addMessage, setAiThinking, language, m.greetingFailed]);
+  }, [studyConfig, interviewHistory.length, participantSessionHandle, viewMode, addMessage, setAiThinking, language, m.greetingFailed]);
 
-  const handleSend = async (textOverride?: string) => {
-    const text = textOverride || input;
-    if (!text.trim() || !studyConfig) return;
+  // Once every card is answered, record the answers as one hidden system event.
+  useEffect(() => {
+    if (!choiceCardsComplete || !studyConfig || !participantProfile) return;
+    addMessage({
+      id: `${CHOICE_ANSWERS_EVENT_ID_PREFIX}${Date.now()}`,
+      role: 'system',
+      content: choiceAnswersEventText(studyConfig.profileSchema, participantProfile),
+      timestamp: Date.now(),
+    });
+  }, [choiceCardsComplete, studyConfig, participantProfile, addMessage]);
 
-    // Add user message
-    const userMsg: InterviewMessage = {
-      id: `msg-${Date.now()}`,
-      role: 'user',
-      content: text,
-      timestamp: Date.now()
-    };
-    addMessage(userMsg);
-    stickToBottomRef.current = true;
-    setInput('');
-    setSendError(null);
-
-    // Also save to context
-    appendContext(text, 'text');
-
-    // Generate AI response
+  // Ask the interviewer for its next turn after `updatedHistory`. The
+  // participant's text, when there is one, also feeds the background context.
+  const requestAiTurn = async (updatedHistory: InterviewMessage[], participantText?: string) => {
+    if (!studyConfig) return;
     setAiThinking(true);
 
     try {
       const currentContext = contextEntries.map(e => e.text).join('\n');
-      const updatedHistory = [...interviewHistory, userMsg];
 
       const response = await generateInterviewResponse(
         updatedHistory,
@@ -244,9 +253,9 @@ const InterviewChat: React.FC = () => {
         });
 
         // Update raw context with user's background info
-        if (questionProgress.currentPhase === 'background') {
+        if (participantText && questionProgress.currentPhase === 'background') {
           const existingContext = participantProfile?.rawContext || '';
-          const newContext = existingContext + (existingContext ? '\n' : '') + text;
+          const newContext = existingContext + (existingContext ? '\n' : '') + participantText;
           setProfileRawContext(newContext);
         }
       }
@@ -282,6 +291,45 @@ const InterviewChat: React.FC = () => {
       if (mountedRef.current) setAiThinking(false);
     }
   };
+
+  const handleSend = async (textOverride?: string) => {
+    const text = textOverride || input;
+    if (!text.trim() || !studyConfig) return;
+
+    // Add user message
+    const userMsg: InterviewMessage = {
+      id: `msg-${Date.now()}`,
+      role: 'user',
+      content: text,
+      timestamp: Date.now()
+    };
+    addMessage(userMsg);
+    stickToBottomRef.current = true;
+    setInput('');
+    setSendError(null);
+
+    // Also save to context
+    appendContext(text, 'text');
+
+    await requestAiTurn([...interviewHistory, userMsg], text);
+  };
+
+  // After the choice event the interviewer speaks next on its own. The ref
+  // keeps a re-render from sending a second request; a failure clears it so
+  // "Try again" can resend.
+  const choiceReplyStartedRef = useRef(false);
+  const handleChoiceReply = () => {
+    if (choiceReplyStartedRef.current || isAiThinking) return;
+    choiceReplyStartedRef.current = true;
+    setSendError(null);
+    void requestAiTurn(interviewHistory).finally(() => {
+      choiceReplyStartedRef.current = false;
+    });
+  };
+  const onChoiceReplyDue = useEffectEvent(handleChoiceReply);
+  useEffect(() => {
+    if (awaitingChoiceReply) onChoiceReplyDue();
+  }, [awaitingChoiceReply]);
 
   const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter alone inserts a newline (default textarea behavior). Only
@@ -360,6 +408,22 @@ const InterviewChat: React.FC = () => {
     ? totalQuestions
     : questionProgress.currentPhase === 'core-questions' ? Math.min(questionsCompleted, totalQuestions) : 0;
 
+  const answeredChoiceTurns = answeredChoiceFields.map((field) => {
+    const answer = choiceStatus(field.id);
+    return (
+      <div key={`choice-${field.id}`} className="space-y-2">
+        <Turn speaker="interviewer">
+          <span className="sr-only">{m.srInterviewer} </span>
+          <p>{field.label}</p>
+        </Turn>
+        <Turn speaker="participant">
+          <span className="sr-only">{m.srYou} </span>
+          <p>{answer?.status === 'extracted' && answer.value ? answer.value : field.allowPreferNotToSay ? m.choice.preferNotToSay : '—'}</p>
+        </Turn>
+      </div>
+    );
+  });
+
   const showVoice = voice.enabled && voice.supported;
   const sendButton = (
     <Button
@@ -409,29 +473,14 @@ const InterviewChat: React.FC = () => {
             now is the page's scroll height. */}
         <div role="log" aria-live="polite" className="relative">
           <div className="mx-auto max-w-measure space-y-8 px-4 py-8">
-            {(pendingChoiceField || answeredChoiceFields.length > 0) && (
-              <Turn speaker="interviewer">
-                <p>{m.choice.intro}</p>
-              </Turn>
-            )}
-            {answeredChoiceFields.map((field) => {
-              const answer = choiceStatus(field.id);
-              return (
-                <div key={field.id} className="space-y-2">
-                  <Turn speaker="interviewer">
-                    <span className="sr-only">{m.srInterviewer} </span>
-                    <p>{field.label}</p>
-                  </Turn>
-                  <Turn speaker="participant">
-                    <span className="sr-only">{m.srYou} </span>
-                    <p>{answer?.status === 'extracted' && answer.value ? answer.value : field.allowPreferNotToSay ? m.choice.preferNotToSay : '—'}</p>
-                  </Turn>
-                </div>
-              );
-            })}
             {interviewHistory.map((msg) => (
-              <InterviewTurn key={msg.id} role={msg.role} content={msg.content} interviewerLabel={m.srInterviewer} youLabel={m.srYou} />
+              // System events are for the interviewer only; the choice event
+              // marks where the answered cards sit in the conversation.
+              msg.role === 'system'
+                ? isChoiceAnswersEvent(msg) ? <React.Fragment key={msg.id}>{answeredChoiceTurns}</React.Fragment> : null
+                : <InterviewTurn key={msg.id} role={msg.role} content={msg.content} interviewerLabel={m.srInterviewer} youLabel={m.srYou} />
             ))}
+            {choiceCardsOpen && answeredChoiceTurns}
 
             {isAiThinking && (
               <div role="status">
@@ -485,10 +534,10 @@ const InterviewChat: React.FC = () => {
                   className="flex items-start justify-between gap-3 bg-error px-4 py-3 font-sans text-[15px] leading-[24px] text-paper-1"
                 >
                   <p>{initError || sendError}</p>
-                  {initError && (
+                  {(initError || (sendError && awaitingChoiceReply)) && (
                     <button
                       type="button"
-                      onClick={handleRetryGreeting}
+                      onClick={initError ? handleRetryGreeting : handleChoiceReply}
                       disabled={isAiThinking}
                       className="shrink-0 text-paper-1 underline underline-offset-2 hover:opacity-90 disabled:opacity-50"
                     >

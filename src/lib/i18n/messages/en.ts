@@ -86,7 +86,6 @@ export interface Messages {
     sendShortcut: string;
     /** Profile choice cards shown before the conversation. */
     choice: {
-      intro: string;
       pickOne: string;
       pickMany: string;
       other: string;
@@ -234,7 +233,6 @@ export const en: Messages = {
     send: 'Send',
     sendShortcut: '⌘/Ctrl + Enter to send',
     choice: {
-      intro: 'Before we start, a few quick questions about you.',
       pickOne: 'Choose one.',
       pickMany: 'Choose all that apply.',
       other: 'Other',

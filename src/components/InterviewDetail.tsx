@@ -162,7 +162,7 @@ const InterviewDetail: React.FC<InterviewDetailProps> = ({ interviewId, studyId,
 
     interview.transcript.forEach(msg => {
       const time = new Date(msg.timestamp).toLocaleTimeString();
-      const role = msg.role === 'user' ? 'PARTICIPANT' : 'INTERVIEWER';
+      const role = msg.role === 'user' ? 'PARTICIPANT' : msg.role === 'system' ? 'SYSTEM EVENT' : 'INTERVIEWER';
       lines.push(`[${time}] ${role}:`);
       lines.push(msg.content);
       lines.push('');
@@ -289,11 +289,11 @@ const InterviewDetail: React.FC<InterviewDetailProps> = ({ interviewId, studyId,
                 )}
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <Label>{msg.role === 'ai' ? 'Interviewer' : 'Participant'}</Label>
+                  <Label>{msg.role === 'ai' ? 'Interviewer' : msg.role === 'system' ? 'System event' : 'Participant'}</Label>
                   <Coordinate>{new Date(msg.timestamp).toLocaleTimeString()}</Coordinate>
                 </div>
                 <Turn
-                  speaker={msg.role === 'ai' ? 'interviewer' : 'participant'}
+                  speaker={msg.role === 'user' ? 'participant' : 'interviewer'}
                   turnIndex={i + 1}
                   showCoordinate
                   className="mt-1"

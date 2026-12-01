@@ -97,7 +97,6 @@ export const ja: Messages = {
     send: '送信',
     sendShortcut: '⌘/Ctrl + Enter で送信',
     choice: {
-      intro: '始める前に、あなたについていくつか簡単な質問をさせてください。',
       pickOne: '1つ選んでください。',
       pickMany: '当てはまるものをすべて選んでください。',
       other: 'その他',

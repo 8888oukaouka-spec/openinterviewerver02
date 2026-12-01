@@ -25,6 +25,11 @@ export const GREETING_MANNER_PRECEDENCE = 'Where INTERVIEWER MANNER conflicts wi
 export const GREETING_OPENING = 'Write a brief opening of one or two sentences';
 export const GREETING_PROFILE = "Start gathering their profile naturally - don't make it feel like a form.";
 
+// Studies with choice fields: the participant answers them on cards shown
+// right after the greeting, so the greeting leads into them instead of asking.
+export const GREETING_CHOICE_CRAFT = 'Keep it brief, warm and plain. Do not praise or evaluate. Do not ask any question yourself: the participant will answer the first few quick questions by picking options right after your message.';
+export const GREETING_CHOICE_PRECEDENCE = 'Where INTERVIEWER MANNER conflicts with the instructions above, follow INTERVIEWER MANNER, but still thank them, lead into the quick questions, and ask no question yourself.';
+
 /**
  * Build the greeting generation prompt
  *
@@ -32,9 +37,25 @@ export const GREETING_PROFILE = "Start gathering their profile naturally - don't
  * that naturally starts gathering participant background information.
  */
 export const buildGreetingPrompt = (studyConfig: StudyConfig): string => {
-  // Choice fields were already answered on cards before the greeting.
+  if (studyConfig.profileSchema.some(isChoiceField)) {
+    return `You are starting a research interview.
+
+Study: ${studyConfig.name}
+Research Question: ${studyConfig.researchQuestion}
+Number of core questions: ${studyConfig.coreQuestions.length}
+
+${GREETING_OPENING} that:
+1. Thanks them warmly for participating
+2. Mentions you'll have about ${studyConfig.coreQuestions.length} main questions to explore
+3. Says you'd like to start with a few quick questions about them
+
+${GREETING_CHOICE_CRAFT}
+
+${buildLanguageBlock(studyConfig)}${buildInterviewerMannerBlock(studyConfig, GREETING_CHOICE_PRECEDENCE)}`;
+  }
+
   const profileFieldLabels = studyConfig.profileSchema
-    .filter(f => f.required && !isChoiceField(f))
+    .filter(f => f.required)
     .map(f => f.label.toLowerCase())
     .slice(0, 3);
 
