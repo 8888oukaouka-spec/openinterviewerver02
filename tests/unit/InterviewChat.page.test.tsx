@@ -149,18 +149,20 @@ describe('InterviewChat page layout (A1: the composer is the last block in the d
 });
 
 describe('InterviewChat progress bar', () => {
+  // Fixture study: one free-text profile field, so 6 steps with 4 core questions:
+  // background 1 + core 4 + closing 1.
   const coreQuestions = ['Q1?', 'Q2?', 'Q3?', 'Q4?'];
 
-  it('is empty during background and labelled by the progress text', () => {
+  it('shows a head start during background, labelled by the progress text', () => {
     seedStore({ studyConfig: makeStudyConfig({ id: 'study-page', coreQuestions }) });
     render(<InterviewChat />);
 
     const bar = screen.getByRole('progressbar', { name: 'Getting to know you' });
-    expect(bar).toHaveAttribute('aria-valuemax', '4');
-    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '100');
+    expect(bar).toHaveAttribute('aria-valuenow', '3');
   });
 
-  it('counts only addressed core questions, so a follow-up turn holds it on the same question', () => {
+  it('counts background and addressed core questions, so a follow-up turn holds it on the same question', () => {
     seedStore({
       studyConfig: makeStudyConfig({ id: 'study-page', coreQuestions }),
       questionProgress: { questionsAsked: [0], total: 4, currentPhase: 'core-questions', isComplete: false },
@@ -168,16 +170,16 @@ describe('InterviewChat progress bar', () => {
     render(<InterviewChat />);
 
     const bar = screen.getByRole('progressbar', { name: 'Question 2 of 4' });
-    expect(bar).toHaveAttribute('aria-valuenow', '1');
+    expect(bar).toHaveAttribute('aria-valuenow', '33');
   });
 
-  it('is full once the core questions are behind the participant', () => {
+  it('is nearly full at the feedback question', () => {
     seedStore({
       studyConfig: makeStudyConfig({ id: 'study-page', coreQuestions }),
       questionProgress: { questionsAsked: [0, 2], total: 4, currentPhase: 'feedback', isComplete: false },
     });
     render(<InterviewChat />);
 
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '92');
   });
 });

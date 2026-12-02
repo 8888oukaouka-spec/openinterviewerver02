@@ -22,6 +22,7 @@ import {
   isChoiceField,
 } from '@/lib/profileChoices';
 import { ProfileChoiceCard } from '@/components/ProfileChoiceCard';
+import { interviewProgressPercent } from '@/lib/interviewProgress';
 
 // Primitive props keep completed turns from reparsing Markdown when the
 // composer changes or another message arrives.
@@ -411,12 +412,18 @@ const InterviewChat: React.FC = () => {
     return phaseLabels[questionProgress.currentPhase];
   };
 
-  // The bar counts completed core questions. A follow-up does not mark a
-  // question addressed, so the bar holds still until the AI moves on.
-  // Background is empty; exploration, feedback and wrap-up are full.
-  const progressValue = isComplete || (questionProgress.currentPhase !== 'background' && questionProgress.currentPhase !== 'core-questions')
-    ? totalQuestions
-    : questionProgress.currentPhase === 'core-questions' ? Math.min(questionsCompleted, totalQuestions) : 0;
+  // One bar over the whole interview (lib/interviewProgress.ts): cards,
+  // background, core questions and closing. Follow-ups do not move it.
+  const progressPercent = interviewProgressPercent({
+    started: interviewHistory.length > 0,
+    isComplete,
+    phase: questionProgress.currentPhase,
+    choiceCards: choiceFields.length,
+    choiceCardsAnswered: choiceFields.filter(field => isAnswered(field.id)).length,
+    hasTextProfileFields: studyConfig.profileSchema.some(field => !isChoiceField(field)),
+    coreQuestions: totalQuestions,
+    coreQuestionsAddressed: questionsCompleted,
+  });
 
   // Answers can change only while the cards are open. Submitting the last card
   // locks them: the interviewer's next questions build on them from then on.
@@ -489,14 +496,12 @@ const InterviewChat: React.FC = () => {
           <h1 className="truncate font-sans text-[15px] font-semibold text-ink-900">{studyConfig.name}</h1>
           <p id="interview-progress-label" className="text-[13px] text-ink-500">{getProgressDisplay()}</p>
         </div>
-        {totalQuestions > 0 && (
-          <Progress
-            value={progressValue}
-            max={totalQuestions}
-            aria-labelledby="interview-progress-label"
-            className="absolute inset-x-0 bottom-0"
-          />
-        )}
+        <Progress
+          value={progressPercent}
+          max={100}
+          aria-labelledby="interview-progress-label"
+          className="absolute inset-x-0 bottom-0"
+        />
 
         {showFinishOption && !isComplete && (
           <button
