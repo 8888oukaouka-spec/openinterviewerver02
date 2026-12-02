@@ -1,7 +1,7 @@
 // Path data adapted from Lucide (https://lucide.dev), ISC License.
 import { cn } from '@/lib/cn'
 
-export type IconName = 'close' | 'copy' | 'external' | 'chevron' | 'check' | 'alert'
+export type IconName = 'close' | 'copy' | 'external' | 'chevron' | 'check' | 'alert' | 'lock'
 
 export interface IconProps {
   name: IconName
@@ -20,6 +20,7 @@ const paths: Record<IconName, string[]> = {
   chevron: ['m6 9 6 6 6-6'],
   check: ['M20 6 9 17l-5-5'],
   alert: ['M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'],
+  lock: ['M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z', 'M7 11V7a5 5 0 0 1 10 0v4'],
 }
 
 export function Icon({ name, size = 16, className }: IconProps) {

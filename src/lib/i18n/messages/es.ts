@@ -107,6 +107,8 @@ export const es: Messages = {
       answered: 'Tu respuesta',
       change: 'Cambiar',
       cancel: 'Cancelar',
+      lockNotice: 'Después no podrás cambiar tus respuestas.',
+      locked: 'Bloqueada al empezar la entrevista',
     },
     voice: {
       ready: 'La entrada de voz está lista. Pulsa el micrófono para hablar.',

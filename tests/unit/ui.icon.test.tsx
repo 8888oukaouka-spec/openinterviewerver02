@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Icon, type IconName } from '@/components/ui';
 
-const NAMES: IconName[] = ['close', 'copy', 'external', 'chevron', 'check', 'alert'];
+const NAMES: IconName[] = ['close', 'copy', 'external', 'chevron', 'check', 'alert', 'lock'];
 
 describe('Icon', () => {
   it.each(NAMES)('renders exactly one accessible-hidden, non-focusable svg for "%s"', (name) => {

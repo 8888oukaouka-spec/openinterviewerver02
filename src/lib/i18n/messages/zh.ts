@@ -107,6 +107,8 @@ export const zh: Messages = {
       answered: '您的回答',
       change: '更改',
       cancel: '取消',
+      lockNotice: '继续后，答案将无法更改。',
+      locked: '访谈开始后已锁定',
     },
     voice: {
       ready: '语音输入已准备好。请按麦克风按钮开始说话。',

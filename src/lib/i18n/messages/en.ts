@@ -96,6 +96,10 @@ export interface Messages {
       answered: string;
       change: string;
       cancel: string;
+      /** Shown on the last card only. */
+      lockNotice: string;
+      /** Explains the lock on answered cards once the interview continues. */
+      locked: string;
     };
     voice: {
       start: string;
@@ -245,6 +249,8 @@ export const en: Messages = {
       answered: 'Your answer',
       change: 'Change',
       cancel: 'Cancel',
+      lockNotice: 'Answers can\'t be changed after this.',
+      locked: 'Locked once the interview started',
     },
     voice: {
       ready: 'Voice input is ready. Press the microphone to speak.',

@@ -15,18 +15,6 @@ export function isChoiceAnswersEvent(message: Pick<InterviewMessage, 'id' | 'rol
   return message.role === 'system' && message.id.startsWith(CHOICE_ANSWERS_EVENT_ID_PREFIX);
 }
 
-/**
- * Id prefix of a system event recorded when the participant changes a card
- * answer after the interviewer has already continued. Hidden like the
- * answers event, but never a cue for the interviewer to speak.
- */
-export const CHOICE_CHANGE_EVENT_ID_PREFIX = 'msg-choice-change-';
-
-export function choiceChangeEventText(field: ProfileField, previous: string | null, next: string | null): string {
-  const shown = (value: string | null) => value ?? 'declined to answer';
-  return `The participant changed a background answer on a form card (${field.label}: ${shown(next)}; previously ${shown(previous)}). Use the new answer; do not ask about it.`;
-}
-
 /** The system event text: each choice question with the recorded answer. */
 export function choiceAnswersEventText(schema: readonly ProfileField[], profile: ParticipantProfile): string {
   const answers = schema.filter(isChoiceField).map(field => {

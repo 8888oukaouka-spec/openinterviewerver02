@@ -14,6 +14,8 @@ export interface ProfileChoiceCardProps {
   initial?: { selected: string[]; otherText: string; preferNot: boolean };
   /** Shown as Cancel while changing an earlier answer. */
   onCancel?: () => void;
+  /** The final card: say quietly that answers lock once it is submitted. */
+  locksAnswers?: boolean;
   onAnswer: (value: string | null, status: Extract<ProfileFieldStatus, 'extracted' | 'refused'>) => void;
 }
 
@@ -21,7 +23,7 @@ export interface ProfileChoiceCardProps {
  * One researcher-defined choice question. The answer is recorded as the
  * option text exactly as written (see encodeChoiceAnswer), never reworded.
  */
-export function ProfileChoiceCard({ field, messages, disabled = false, initial, onCancel, onAnswer }: ProfileChoiceCardProps) {
+export function ProfileChoiceCard({ field, messages, disabled = false, initial, onCancel, locksAnswers = false, onAnswer }: ProfileChoiceCardProps) {
   const [selected, setSelected] = useState<string[]>(initial?.selected ?? []);
   const [otherSelected, setOtherSelected] = useState(Boolean(initial?.otherText));
   const [otherText, setOtherText] = useState(initial?.otherText ?? '');
@@ -154,9 +156,20 @@ export function ProfileChoiceCard({ field, messages, disabled = false, initial, 
             </button>
           )}
         </div>
-        <Button type="submit" variant="primary" disabled={!canContinue} className="min-h-11 w-full sm:w-auto">
-          {messages.continue}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          {locksAnswers && (
+            <p id={`${groupName}-lock`} className="text-[13px] leading-[20px] text-ink-500">{messages.lockNotice}</p>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!canContinue}
+            aria-describedby={locksAnswers ? `${groupName}-lock` : undefined}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {messages.continue}
+          </Button>
+        </div>
       </div>
     </form>
   );

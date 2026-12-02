@@ -9,16 +9,14 @@ import {
 } from '@/services/interviewApi';
 import { InterviewMessage, InterviewPhase, ProfileField } from '@/types';
 import ReactMarkdown from 'react-markdown';
-import { Button, Progress, Turn } from '@/components/ui';
+import { Button, Icon, Progress, Turn } from '@/components/ui';
 import NoSessionNotice from '@/components/NoSessionNotice';
 import { useParticipantLanguage } from '@/lib/i18n/useParticipantLanguage';
 import { hasLanguageSetting } from '@/lib/i18n/languages';
 import { speechJoiner, useVoiceInput } from '@/lib/voice/useVoiceInput';
 import {
   CHOICE_ANSWERS_EVENT_ID_PREFIX,
-  CHOICE_CHANGE_EVENT_ID_PREFIX,
   choiceAnswersEventText,
-  choiceChangeEventText,
   decodeChoiceAnswer,
   isChoiceAnswersEvent,
   isChoiceField,
@@ -100,7 +98,9 @@ const InterviewChat: React.FC = () => {
     : undefined;
   // A participant may reopen an answered card ("Change") until they first type.
   const [editingChoiceFieldId, setEditingChoiceFieldId] = useState<string | null>(null);
-  const editingChoiceField = choiceFields.find(field => field.id === editingChoiceFieldId && isAnswered(field.id));
+  const editingChoiceField = choiceCardsOpen
+    ? choiceFields.find(field => field.id === editingChoiceFieldId && isAnswered(field.id))
+    : undefined;
   const choiceCardsComplete = choiceCardsOpen
     && !pendingChoiceField
     && !editingChoiceField
@@ -418,13 +418,14 @@ const InterviewChat: React.FC = () => {
     ? totalQuestions
     : questionProgress.currentPhase === 'core-questions' ? Math.min(questionsCompleted, totalQuestions) : 0;
 
-  // Changing is offered until the participant first types, never while the
-  // interviewer is composing or still owes its reply to the cards.
-  const canChangeChoice = !isComplete
-    && !isAiThinking
-    && !awaitingChoiceReply
+  // Answers can change only while the cards are open. Submitting the last card
+  // locks them: the interviewer's next questions build on them from then on.
+  const canChangeChoice = choiceCardsOpen && !editingChoiceField;
+  const choiceAnswersLocked = choiceEventIndex !== -1;
+  // The card whose submission locks the answers: the only one still pending.
+  const choiceCardLocksAnswers = Boolean(pendingChoiceField)
     && !editingChoiceField
-    && !interviewHistory.some(msg => msg.role === 'user');
+    && choiceFields.filter(field => choiceStatus(field.id)?.status === 'pending').length === 1;
 
   const answeredChoiceTurns = answeredChoiceFields.map((field) => {
     const answer = choiceStatus(field.id);
@@ -439,6 +440,12 @@ const InterviewChat: React.FC = () => {
           <span className="sr-only">{m.srYou} </span>
           <p>
             {shown}
+            {choiceAnswersLocked && (
+              <span title={m.choice.locked} className="ml-3 inline-flex align-middle text-ink-500">
+                <Icon name="lock" />
+                <span className="sr-only">{m.choice.locked}</span>
+              </span>
+            )}
             {canChangeChoice && (
               <button
                 type="button"
@@ -457,21 +464,8 @@ const InterviewChat: React.FC = () => {
 
   const handleChoiceAnswer = (field: ProfileField, value: string | null, status: 'extracted' | 'refused') => {
     stickToBottomRef.current = true;
-    const previous = choiceStatus(field.id);
     updateProfileField(field.id, value, status);
     setEditingChoiceFieldId(null);
-    // After the interviewer has continued, it learns of the change from a
-    // hidden event; before that, the answers event will carry the new value.
-    if (editingChoiceField && choiceEventIndex !== -1) {
-      const before = previous?.status === 'extracted' ? previous.value : null;
-      if (before === value && previous?.status === status) return;
-      addMessage({
-        id: `${CHOICE_CHANGE_EVENT_ID_PREFIX}${Date.now()}`,
-        role: 'system',
-        content: choiceChangeEventText(field, before, value),
-        timestamp: Date.now(),
-      });
-    }
   };
 
   const showVoice = voice.enabled && voice.supported;
@@ -556,6 +550,7 @@ const InterviewChat: React.FC = () => {
                 initial: decodeChoiceAnswer(editingChoiceField, choiceStatus(editingChoiceField.id)?.value ?? null, choiceStatus(editingChoiceField.id)?.status),
                 onCancel: () => setEditingChoiceFieldId(null),
               } : {})}
+              locksAnswers={choiceCardLocksAnswers}
               onAnswer={(value, status) => handleChoiceAnswer(activeChoiceField, value, status)}
             />
           </div>

@@ -324,30 +324,30 @@ describe('changing a card answer', () => {
     expect(interviewApiMock.generateInterviewResponse).not.toHaveBeenCalled();
   });
 
-  it('after the AI continued, records the change as a hidden event without asking the AI again, until the participant types', async () => {
+  it('says quietly on the last card that answers lock, then locks them once the interview continues', async () => {
     render(<InterviewChat />);
     await screen.findByText('Hello and thank you.');
+    // Not the last card: no lock notice yet.
+    expect(screen.queryByText("Answers can't be changed after this.")).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Hokkaido'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    // The last card carries the notice, tied to its Continue button.
+    const notice = screen.getByText("Answers can't be changed after this.");
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-describedby', notice.id);
     fireEvent.click(screen.getByLabelText('Prefer not to say'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByText('Thanks. What is your current role?');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Change: Gender' }));
-    expect(screen.getByLabelText('Prefer not to say')).toBeChecked();
-    fireEvent.click(screen.getByLabelText('Female'));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-
-    const history = useStore.getState().interviewHistory;
-    expect(history[history.length - 1]).toMatchObject({ role: 'system' });
-    expect(history[history.length - 1].content).toContain('Gender: Female; previously declined to answer');
-    expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/changed a background answer/)).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByPlaceholderText('Take as much space as you need.'), { target: { value: 'I am a nurse.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(2));
+    // Locked: no Change links, a lock explained to screen readers and on hover.
     expect(screen.queryByRole('button', { name: /^Change:/ })).not.toBeInTheDocument();
+    const locks = screen.getAllByText('Locked once the interview started');
+    expect(locks).toHaveLength(2);
+    expect(locks[0].parentElement).toHaveAttribute('title', 'Locked once the interview started');
+    // Exactly one hidden event, carrying the final answers.
+    const events = useStore.getState().interviewHistory.filter(message => message.role === 'system');
+    expect(events).toHaveLength(1);
+    expect(events[0].content).toContain('Gender: declined to answer');
   });
 });
 
