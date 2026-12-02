@@ -108,6 +108,7 @@ export const fr: Messages = {
       change: 'Modifier',
       cancel: 'Annuler',
       lockNotice: 'Les réponses ne pourront plus être modifiées ensuite.',
+      confirm: 'Confirmer les réponses',
       locked: 'Verrouillée depuis le début de l’entretien',
     },
     voice: {

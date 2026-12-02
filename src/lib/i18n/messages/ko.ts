@@ -108,6 +108,7 @@ export const ko: Messages = {
       change: '변경',
       cancel: '취소',
       lockNotice: '계속하면 답변을 변경할 수 없습니다.',
+      confirm: '답변 확정',
       locked: '인터뷰가 시작되어 변경할 수 없습니다',
     },
     voice: {

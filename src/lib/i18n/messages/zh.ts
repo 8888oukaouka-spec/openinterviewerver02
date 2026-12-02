@@ -108,6 +108,7 @@ export const zh: Messages = {
       change: '更改',
       cancel: '取消',
       lockNotice: '继续后，答案将无法更改。',
+      confirm: '确认答案',
       locked: '访谈开始后已锁定',
     },
     voice: {

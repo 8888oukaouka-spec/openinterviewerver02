@@ -108,6 +108,7 @@ export const ja: Messages = {
       change: '変更',
       cancel: 'キャンセル',
       lockNotice: '次へ進むと、回答は変更できなくなります。',
+      confirm: '回答を確定する',
       locked: 'インタビュー開始後は変更できません',
     },
     voice: {

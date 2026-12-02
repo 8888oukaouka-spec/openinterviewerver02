@@ -98,6 +98,8 @@ export interface Messages {
       cancel: string;
       /** Shown on the last card only. */
       lockNotice: string;
+      /** The last card's button, in place of Continue. */
+      confirm: string;
       /** Explains the lock on answered cards once the interview continues. */
       locked: string;
     };
@@ -250,6 +252,7 @@ export const en: Messages = {
       change: 'Change',
       cancel: 'Cancel',
       lockNotice: 'Answers can\'t be changed after this.',
+      confirm: 'Confirm answers',
       locked: 'Locked once the interview started',
     },
     voice: {

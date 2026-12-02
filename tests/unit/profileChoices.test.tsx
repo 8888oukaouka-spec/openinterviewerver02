@@ -182,7 +182,7 @@ describe('InterviewChat with choice fields', () => {
     expect(interviewApiMock.generateInterviewResponse).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByLabelText('Hokkaido'));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm answers' }));
 
     expect(await screen.findByText('Thanks. What is your current role?')).toBeInTheDocument();
     expect(interviewApiMock.generateInterviewResponse).toHaveBeenCalledTimes(1);
@@ -206,7 +206,7 @@ describe('InterviewChat with choice fields', () => {
     await screen.findByText('Thank you for joining. Let us start with a few quick questions about you.');
 
     fireEvent.click(screen.getByLabelText('Tokyo'));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm answers' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText('Thanks. What is your current role?')).toBeInTheDocument();
@@ -324,7 +324,7 @@ describe('changing a card answer', () => {
     expect(interviewApiMock.generateInterviewResponse).not.toHaveBeenCalled();
   });
 
-  it('says quietly on the last card that answers lock, then locks them once the interview continues', async () => {
+  it('says on the last card that answers lock, then locks them once the interview continues', async () => {
     render(<InterviewChat />);
     await screen.findByText('Hello and thank you.');
     // Not the last card: no lock notice yet.
@@ -332,11 +332,12 @@ describe('changing a card answer', () => {
     fireEvent.click(screen.getByLabelText('Hokkaido'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    // The last card carries the notice, tied to its Continue button.
+    // The last card carries the notice above a renamed button, tied to it.
     const notice = screen.getByText("Answers can't be changed after this.");
-    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-describedby', notice.id);
+    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm answers' })).toHaveAttribute('aria-describedby', notice.id);
     fireEvent.click(screen.getByLabelText('Prefer not to say'));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm answers' }));
     await screen.findByText('Thanks. What is your current role?');
 
     // Locked: no Change links, a lock explained to screen readers and on hover.

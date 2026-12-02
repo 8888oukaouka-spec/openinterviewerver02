@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/ui';
+import { Button, Icon } from '@/components/ui';
 import { encodeChoiceAnswer } from '@/lib/profileChoices';
 import type { Messages } from '@/lib/i18n/messages/en';
 import type { ProfileField, ProfileFieldStatus } from '@/types';
@@ -133,6 +133,15 @@ export function ProfileChoiceCard({ field, messages, disabled = false, initial, 
           </label>
         )}
       </fieldset>
+      {locksAnswers && (
+        <p
+          id={`${groupName}-lock`}
+          className="flex items-center gap-2 border-t border-ink-200 pt-3 font-sans text-[15px] leading-[24px] text-ink-700"
+        >
+          <Icon name="lock" />
+          {messages.lockNotice}
+        </p>
+      )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-x-4">
           {onCancel && (
@@ -156,20 +165,15 @@ export function ProfileChoiceCard({ field, messages, disabled = false, initial, 
             </button>
           )}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          {locksAnswers && (
-            <p id={`${groupName}-lock`} className="text-[13px] leading-[20px] text-ink-500">{messages.lockNotice}</p>
-          )}
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!canContinue}
-            aria-describedby={locksAnswers ? `${groupName}-lock` : undefined}
-            className="min-h-11 w-full sm:w-auto"
-          >
-            {messages.continue}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!canContinue}
+          aria-describedby={locksAnswers ? `${groupName}-lock` : undefined}
+          className="min-h-11 w-full sm:w-auto"
+        >
+          {locksAnswers ? messages.confirm : messages.continue}
+        </Button>
       </div>
     </form>
   );
